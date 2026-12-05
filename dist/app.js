@@ -607,6 +607,12 @@ function drawEnglishSanaBadge(target) {
   target.restore();
 }
 
+function normalizeAlbumQuotationMarks(text) {
+  // Format complete pairs across the whole title before it is split into lines.
+  // Leave unfinished quotes, apostrophes and guillemets as the editor entered them.
+  return String(text || '').replace(/["“”„‟]([^"“”„‟]+)["“”„‟]/gu, '“$1”');
+}
+
 function drawTitleBlock(target) {
   target.save();
   const english = isEnglishAlbumText();
@@ -615,7 +621,7 @@ function drawTitleBlock(target) {
   target.textBaseline = 'alphabetic';
   target.fillStyle = '#fff';
   target.font = `${settings.fontSize}px ${titleFontFamily()}`;
-  const layout = fitTextLines(target, settings.title, settings.lineCount, settings.textWidth);
+  const layout = fitTextLines(target, normalizeAlbumQuotationMarks(settings.title), settings.lineCount, settings.textWidth);
   const lines = layout.lines;
   const advance = layout.fontSize * settings.lineHeight;
   const textX = english ? settings.textX - settings.textWidth : settings.textX;
@@ -1953,6 +1959,7 @@ async function downloadAlbumZip() {
 }
 
 function syncSettingsInputs() {
+  if (isAlbumMode()) settings.title = normalizeAlbumQuotationMarks(settings.title);
   $('title').value = settings.title;
   $('manualLines').checked = settings.manualLines;
   $('lineCount').value = String(settings.lineCount);
@@ -2099,7 +2106,7 @@ function registerModelTools() {
       annotations: { readOnlyHint: false, untrustedContentHint: false },
       execute(input) {
         if (!input || typeof input.title !== 'string' || !input.title.trim()) throw new Error('العنوان مطلوب');
-        settings.title = input.title.trim();
+        settings.title = isAlbumMode() ? normalizeAlbumQuotationMarks(input.title.trim()) : input.title.trim();
         $('title').value = settings.title;
         scheduleRender();
         return { title: settings.title, updated: true };
@@ -2178,8 +2185,18 @@ bindRange('concentration', 'concentration'); bindRange('position', 'position'); 
 ['quoteFont','quoteLineHeight','quoteY','nameFont','jobFont','nameY','quoteConcentration','quotePosition'].forEach(bindQuoteRange);
 ['reporterFont','reporterLineHeight','reporterY','reporterConcentration','reporterPosition'].forEach(bindReporterRange);
 $('title').addEventListener('input', (event) => {
-  const text = isEnglishAlbumText() ? event.target.value : removeLamAlefKashidas(event.target.value);
-  if (text !== event.target.value) event.target.value = text;
+  const input = event.target;
+  const original = input.value;
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  const direction = input.selectionDirection;
+  const clean = isEnglishAlbumText() ? original : removeLamAlefKashidas(original);
+  const text = isAlbumMode() ? normalizeAlbumQuotationMarks(clean) : clean;
+  if (text !== original) {
+    input.value = text;
+    const position = (index) => isEnglishAlbumText() ? index : removeLamAlefKashidas(original.slice(0, index)).length;
+    input.setSelectionRange(position(start), position(end), direction);
+  }
   settings.title = text;
   scheduleRender();
 });

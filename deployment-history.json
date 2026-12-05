@@ -5,13 +5,13 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
-    "deploymentId": "dpl_Ay7Ax5uHHbpiMQ4f9HX8kfGoiJre",
-    "immutableUrl": "https://29-10-2026temp-album-f45zg576q-mash-s-projects2.vercel.app",
-    "sourceCommit": "c1b3ac0930cc4c2d29810e0539049e0fe8acb7e1",
-    "githubCommit": "3d1ecf1e9ae4b5c9e46aa8c0abc07596862addc4",
+    "deploymentId": "dpl_HDBs8Nx3z2qrNoWXBgqqU1JyJHrp",
+    "immutableUrl": "https://29-10-2026temp-album-etjaiuflf-mash-s-projects2.vercel.app",
+    "sourceCommit": "ff62ae40b7f9fa79e43fef4631762bbfa956f8a6",
+    "applicationVersion": "82",
     "state": "READY",
-    "readyAt": "2026-12-05T06:01:29.164Z",
-    "previewDeploymentId": "dpl_8ETiW1NwGwtTrLwe5PLQzcXzQLBD",
+    "readyAt": "2026-12-05T08:18:00.318Z",
+    "previewDeploymentId": "dpl_FxvP4AQcoBEKJfRYYvafF9WKdidh",
     "sourceFilesVerified": 53,
     "deployedFilesVerified": 54,
     "publicFilesVerified": [
@@ -20,15 +20,23 @@
     ]
   },
   "rollback": {
-    "deploymentId": "dpl_A9Quc6TBYNJKcoWmPC31qzcFXPUA",
-    "immutableUrl": "https://29-10-2026temp-album-axkprrwxq-mash-s-projects2.vercel.app",
-    "sourceCommit": "8cd23910d1d6f1474f48080d63c9598a39132f41",
-    "backupDirectory": "release-backups/2026-12-05_08-53-56-136-pre-github-vercel",
+    "deploymentId": "dpl_Ay7Ax5uHHbpiMQ4f9HX8kfGoiJre",
+    "immutableUrl": "https://29-10-2026temp-album-f45zg576q-mash-s-projects2.vercel.app",
+    "sourceCommit": "c1b3ac0930cc4c2d29810e0539049e0fe8acb7e1",
+    "backupDirectory": "release-backups/2026-12-05_11-14-32-172-pre-quotes-release",
     "archive": "previous-vercel-production-exact.zip",
     "filesVerified": 53
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_A9Quc6TBYNJKcoWmPC31qzcFXPUA",
+      "immutableUrl": "https://29-10-2026temp-album-axkprrwxq-mash-s-projects2.vercel.app",
+      "sourceCommit": "8cd23910d1d6f1474f48080d63c9598a39132f41",
+      "backupDirectory": "release-backups/2026-12-05_08-53-56-136-pre-github-vercel",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 53
+    },
     {
       "deploymentId": "dpl_2kVQCHdqt32wwbaRD3448BhQtQSa",
       "immutableUrl": "https://29-10-2026temp-album-ai11b4fdm-mash-s-projects2.vercel.app",
