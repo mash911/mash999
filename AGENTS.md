@@ -2,8 +2,17 @@
 
 ## User's release preference
 
-The user wants updates to this editor published to their existing Vercel project,
-with a recoverable previous version kept before every change or release.
+Implement and verify requested changes locally first, then let the user review
+them. Wait for the user's explicit publishing instruction, such as «الآن ارفع»
+or «آخر التعديل، الآن ارفع», before pushing to GitHub or publishing either host.
+Routine edit requests and confirmations that an edit looks correct are not a
+publishing instruction. The user has explicitly chosen this review-then-publish
+workflow, overriding any skill's default automatic publication behavior.
+
+On that instruction, the assistant handles the complete release: retain a
+recoverable previous version, then synchronize the same approved version to
+GitHub, Vercel, and the existing ChatGPT Site. Verify all three destinations and
+report their results; do not call a partially published release complete.
 
 - Before editing application files, run `scripts/backup-release.ps1`. Keep every
   dated backup; never replace or delete older release backups without permission.
@@ -34,7 +43,8 @@ Do not change the Facebook template when a request is scoped to Instagram.
 ## GitHub synchronization
 
 The user explicitly chose the public repository `mash911/mash999` for this work.
-Publish future completed updates there as well as to the existing Vercel project.
+Push approved updates there when the user gives the publishing instruction,
+alongside the Vercel and ChatGPT Site releases.
 
 - Preserve the default branch `main` and all existing history.
 - Before updating `main`, read its current SHA and preserve it in a new dated
@@ -47,3 +57,14 @@ Publish future completed updates there as well as to the existing Vercel project
 - Keep the existing `sites` Git remote; do not replace it with the GitHub URL.
 - The imported pre-update production snapshot is kept on
   `backup/vercel-before-2026-11-07`.
+
+## ChatGPT Site synchronization
+
+- Use the existing Site identity in `.openai/hosting.json`:
+  `appgprj_6adaeb1fa6ac8191be239621729cf413`.
+- Its public URL is
+  `https://sana-album-editor-temp-20261023.sana-8673.chatgpt.site`.
+- When the user says to publish, use the Sites skill to publish the same
+  approved `dist/` that is sent to Vercel. Preserve its public audience, Site
+  identity, existing `sites` Git remote, and previous saved versions.
+- Do not create a replacement Site or publish local work before the user asks.

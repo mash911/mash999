@@ -114,6 +114,10 @@ const REPORTER_DEFAULTS = {
 والوفد الاقتصادي الأمريكي`,
   reporterManualLines: true,
   reporterJustify: true,
+  reporterAutoKashida: true,
+  reporterConcentration: 35,
+  reporterPosition: 100,
+  reporterKashidaSeed: 0,
   reporterFont: 86,
   reporterLineHeight: 1.28,
   reporterY: 895
@@ -285,6 +289,7 @@ function makeSlide(image, name) {
     image, name, zoom: 1, panX: 0, panY: 0,
     shade: isAlbumMode() ? currentModeShade() : MODE_CONFIGS[currentMode].innerShade,
     blueShade: currentMode === 'reporter' ? currentModeBlueShade() : 0,
+    brandContrast: false,
     fit: 'cover'
   };
   if (currentMode === 'quotes') Object.assign(slide, currentQuoteDraft());
@@ -466,11 +471,36 @@ function kashidaSlots(line) {
   return slots;
 }
 
-function justifyArabicLine(target, line, maxWidth, enabled, position, concentration, seed = 0) {
+function wordKashidaSlots(line, position = 100) {
+  const slots = [];
+  // Keep vowel marks with their letters and never stretch across a non-joining pair.
+  const words = line.matchAll(/[\u0621-\u063A\u0641-\u064A\u0671][\u0621-\u063A\u0641-\u065F\u0670\u0671]*/gu);
+  for (const word of words) {
+    const unmarked = word[0].normalize('NFC').replace(/[\u064B-\u065F\u0670]/gu, '');
+    if (/^[وف]?[إا]لى$/u.test(unmarked)) continue;
+    const letters = [...word[0].matchAll(/[\u0621-\u063A\u0641-\u064A\u0671]/gu)];
+    if (letters.length < 2) continue;
+    const preferred = 1 + (letters.length - 2) * Math.max(0, Math.min(100, position)) / 100;
+    const candidates = [];
+    for (let index = 1; index < letters.length; index++) {
+      const previous = letters[index - 1];
+      const next = letters[index];
+      if (!stretchable.test(previous[0]) || next[0] === 'ء') continue;
+      if (previous[0] === 'ل' && lamAlef.test(next[0])) continue;
+      if (position >= 100 && index !== letters.length - 1) continue;
+      candidates.push({ offset: word.index + next.index, distance: Math.abs(index - preferred) });
+    }
+    candidates.sort((a, b) => a.distance - b.distance);
+    if (candidates.length) slots.push(candidates[0].offset);
+  }
+  return slots;
+}
+
+function justifyArabicLine(target, line, maxWidth, enabled, position, concentration, seed = 0, wordPosition = null) {
   if (!enabled || target.measureText(line).width >= maxWidth * .985) return line;
-  const slots = kashidaSlots(line);
+  const slots = wordPosition === null ? kashidaSlots(line) : wordKashidaSlots(line, wordPosition);
   if (!slots.length) return line;
-  let ordered = [...slots].sort((a, b) => {
+  let ordered = wordPosition !== null ? [...slots] : [...slots].sort((a, b) => {
     const preferred = (position / 100) * line.length;
     return Math.abs(a - preferred) - Math.abs(b - preferred);
   });
@@ -600,9 +630,31 @@ function drawTitleBlock(target) {
   target.restore();
 }
 
+function drawBrandContrast(target, slide) {
+  if (!isAlbumMode() || !slide?.brandContrast) return;
+  target.save();
+  target.globalAlpha = 1;
+  const topDepth = Math.min(360, HEIGHT * .3);
+  const top = target.createLinearGradient(0, 0, 0, topDepth);
+  top.addColorStop(0, 'rgba(32,32,32,0.36)');
+  top.addColorStop(.55, 'rgba(32,32,32,0.28)');
+  top.addColorStop(1, 'rgba(32,32,32,0)');
+  target.fillStyle = top;
+  target.fillRect(0, 0, WIDTH, topDepth);
+  const bottomDepth = Math.min(300, HEIGHT * .27);
+  const bottom = target.createLinearGradient(0, HEIGHT - bottomDepth, 0, HEIGHT);
+  bottom.addColorStop(0, 'rgba(32,32,32,0)');
+  bottom.addColorStop(.45, 'rgba(32,32,32,0.28)');
+  bottom.addColorStop(1, 'rgba(32,32,32,0.36)');
+  target.fillStyle = bottom;
+  target.fillRect(0, HEIGHT - bottomDepth, WIDTH, bottomDepth);
+  target.restore();
+}
+
 function drawCover(target, slide, previewMode = false) {
   drawAlbumGradients(target, slide.shade);
   drawBlueGradient(target, slide.blueShade ?? currentModeBlueShade(), true);
+  drawBrandContrast(target, slide);
   if (isEnglishAlbumText()) drawEnglishSanaBadge(target);
   else if (sanaBadge.complete && sanaBadge.naturalWidth) target.drawImage(sanaBadge, 1148, 587, 223, 113);
   drawTitleBlock(target);
@@ -612,6 +664,7 @@ function drawCover(target, slide, previewMode = false) {
 function drawInner(target, slide) {
   drawAlbumGradients(target, slide.shade);
   drawBlueGradient(target, slide.blueShade ?? currentModeBlueShade(), false);
+  drawBrandContrast(target, slide);
   drawBrandLayout(target);
 }
 
@@ -729,6 +782,7 @@ function drawBrandLayout(target) {
 function drawFacebookCover(target, slide) {
   const english = isEnglishAlbumText();
   drawFacebookCoverGradient(target, slide.shade, english);
+  drawBrandContrast(target, slide);
   if (english) drawEnglishSanaBadge(target);
   else if (sanaBadge.complete && sanaBadge.naturalWidth) {
     target.drawImage(sanaBadge, 799, 243, 223, 113);
@@ -744,6 +798,7 @@ function drawFacebookBrandLayout(target) {
 }
 
 function drawFacebookInner(target, slide) {
+  drawBrandContrast(target, slide);
   drawFacebookBrandLayout(target);
 }
 
@@ -906,7 +961,9 @@ function drawQuoteMode(target, slide) {
 
 function reporterTextLayout(target, slide) {
   const maxWidth = 780;
-  const source = (slide.reporterTitle || '').trim();
+  const source = (slide.reporterAutoKashida !== false
+    ? (slide.reporterTitle || '').replace(/ـ/g, '')
+    : (slide.reporterTitle || '')).trim();
   const manual = slide.reporterManualLines !== false;
   const fontSize = Number(slide.reporterFont) || REPORTER_DEFAULTS.reporterFont;
   target.font = `${fontSize}px GhroobBoldRound, Tahoma, sans-serif`;
@@ -929,9 +986,13 @@ function drawReporterTitle(target, slide) {
   const layout = reporterTextLayout(target, slide);
   const advance = layout.fontSize * (Number(slide.reporterLineHeight) || REPORTER_DEFAULTS.reporterLineHeight);
   const startY = Number(slide.reporterY) || REPORTER_DEFAULTS.reporterY;
+  const position = Number(slide.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition);
+  const concentration = Number(slide.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration);
+  const seed = Number(slide.reporterKashidaSeed) || 0;
   target.font = `${layout.fontSize}px GhroobBoldRound, Tahoma, sans-serif`;
   layout.lines.forEach((line, index) => {
-    const output = justifyArabicLine(target, line, 780, slide.reporterJustify !== false, 80, 35, index);
+    const output = justifyArabicLine(target, line, 780, slide.reporterJustify !== false, position, concentration, seed + index,
+      slide.reporterAutoKashida !== false ? position : null);
     target.fillText(output, 540, startY + index * advance, 790);
   });
   target.restore();
@@ -1410,6 +1471,8 @@ function updateOutputs() {
   $('reporterFontOut').value = quoteSlide?.reporterFont ?? REPORTER_DEFAULTS.reporterFont;
   $('reporterLineHeightOut').value = Number(quoteSlide?.reporterLineHeight ?? REPORTER_DEFAULTS.reporterLineHeight).toFixed(2);
   $('reporterYOut').value = quoteSlide?.reporterY ?? REPORTER_DEFAULTS.reporterY;
+  $('reporterConcentrationOut').value = `${quoteSlide?.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration}%`;
+  $('reporterPositionOut').value = `${quoteSlide?.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition}%`;
 }
 
 function syncQuoteInputs(slide = current()) {
@@ -1428,7 +1491,7 @@ function syncReporterInputs(slide = current()) {
   $('reporterTitle').value = source.reporterTitle || '';
   $('reporterManualLines').checked = source.reporterManualLines ?? REPORTER_DEFAULTS.reporterManualLines;
   $('reporterJustify').checked = source.reporterJustify ?? REPORTER_DEFAULTS.reporterJustify;
-  ['reporterFont','reporterLineHeight','reporterY'].forEach((id) => {
+  ['reporterFont','reporterLineHeight','reporterY','reporterConcentration','reporterPosition'].forEach((id) => {
     $(id).value = source[id] ?? REPORTER_DEFAULTS[id];
   });
 }
@@ -1441,10 +1504,13 @@ function syncControls() {
   const flagsMode = currentMode === 'flags';
   ['zoom','panX','panY','shade','blueShade','fill','contain','resetImage','setCover','deleteSlide','exportOne'].forEach((id) => $(id).disabled = !hasSlide);
   $('exportOne').disabled = flagsMode ? false : !hasSlide;
+  $('brandContrast').disabled = !hasSlide || !isAlbumMode();
+  $('brandContrast').checked = slide?.brandContrast === true;
+  $('brandContrastControl').hidden = !isAlbumMode();
   $('exportOne').textContent = flagsMode ? '↓ تحميل الصورة كاملة PNG' : '↓ تصدير الصورة';
   $('dropZone').classList.toggle('transparent-background', flagsMode && flagState.background === 'transparent');
   ['quoteText','personName','jobTitle','quoteFont','quoteLineHeight','quoteY','nameFont','jobFont','nameY','quoteKashida','quoteConcentration','quotePosition','quoteReshuffle','quoteInsertKashida'].forEach((id) => $(id).disabled = !hasSlide && !quoteMode);
-  ['reporterTitle','reporterManualLines','reporterJustify','reporterFont','reporterLineHeight','reporterY','reporterInsertKashida'].forEach((id) => $(id).disabled = !hasSlide);
+  ['reporterTitle','reporterManualLines','reporterJustify','reporterFont','reporterLineHeight','reporterY','reporterInsertKashida','reporterRedistributeKashida','reporterConcentration','reporterPosition'].forEach((id) => $(id).disabled = !hasSlide);
   if (isAlbumMode()) {
     $('shade').value = currentModeShade();
     $('blueShade').value = currentModeBlueShade();
@@ -1920,6 +1986,11 @@ function bindReporterRange(id) {
   $(id).addEventListener('input', (event) => {
     if (!current() || currentMode !== 'reporter') return;
     current()[id] = Number(event.target.value);
+    if (id === 'reporterConcentration' || id === 'reporterPosition') {
+      current().reporterAutoKashida = true;
+      current().reporterTitle = (current().reporterTitle || '').replace(/ـ/g, '');
+      $('reporterTitle').value = current().reporterTitle;
+    }
     scheduleRender();
   });
 }
@@ -2105,7 +2176,7 @@ $('resetFlags').addEventListener('click', () => {
 bindRange('zoom', 'zoom', true); bindRange('panX', 'panX', true); bindRange('panY', 'panY', true); bindShadeRange(); bindBlueShadeRange();
 bindRange('concentration', 'concentration'); bindRange('position', 'position'); bindRange('fontSize', 'fontSize'); bindRange('lineHeight', 'lineHeight'); bindRange('textWidth', 'textWidth'); bindRange('textX', 'textX'); bindRange('textY', 'textY');
 ['quoteFont','quoteLineHeight','quoteY','nameFont','jobFont','nameY','quoteConcentration','quotePosition'].forEach(bindQuoteRange);
-['reporterFont','reporterLineHeight','reporterY'].forEach(bindReporterRange);
+['reporterFont','reporterLineHeight','reporterY','reporterConcentration','reporterPosition'].forEach(bindReporterRange);
 $('title').addEventListener('input', (event) => {
   const text = isEnglishAlbumText() ? event.target.value : removeLamAlefKashidas(event.target.value);
   if (text !== event.target.value) event.target.value = text;
@@ -2153,7 +2224,9 @@ $('quoteReshuffle').addEventListener('click', () => {
 });
 $('reporterTitle').addEventListener('input', (event) => {
   if (currentMode !== 'reporter' || !current()) return;
-  const text = removeLamAlefKashidas(event.target.value);
+  const text = current().reporterAutoKashida !== false
+    ? event.target.value.replace(/ـ/g, '')
+    : removeLamAlefKashidas(event.target.value);
   if (text !== event.target.value) event.target.value = text;
   current().reporterTitle = text;
   scheduleRender();
@@ -2168,12 +2241,29 @@ $('reporterJustify').addEventListener('change', (event) => {
   current().reporterJustify = event.target.checked;
   scheduleRender();
 });
+$('reporterRedistributeKashida').addEventListener('click', () => {
+  if (currentMode !== 'reporter' || !current()) return;
+  const slide = current();
+  slide.reporterTitle = (slide.reporterTitle || '').replace(/ـ/g, '');
+  slide.reporterAutoKashida = true;
+  slide.reporterKashidaSeed = (Number(slide.reporterKashidaSeed) || 0) + 1;
+  slide.reporterJustify = true;
+  syncReporterInputs(slide);
+  scheduleRender();
+  showToast('تمت إعادة توزيع كشائد مراسل سانا');
+});
 $('reporterInsertKashida').addEventListener('click', () => {
   if (currentMode !== 'reporter' || !current()) return;
   const input = $('reporterTitle');
   if (!insertKashidaAtCursor(input)) return;
   current().reporterTitle = input.value;
+  current().reporterAutoKashida = false;
   input.focus();
+  scheduleRender();
+});
+$('brandContrast').addEventListener('change', (event) => {
+  if (!isAlbumMode() || !current()) return;
+  current().brandContrast = event.target.checked;
   scheduleRender();
 });
 $('manualLines').addEventListener('change', (event) => { settings.manualLines = event.target.checked; scheduleRender(); });
