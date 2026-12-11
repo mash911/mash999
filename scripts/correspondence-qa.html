@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../"><title>Correspondence rendering verification</title></head><body><h1>Correspondence rendering verification</h1><pre id="results">Running…</pre><div id="controls" hidden></div><canvas id="qa" width="1980" height="1110"></canvas><script src="correspondence.js"></script><script>
+(async () => {
+ const results = document.getElementById('results'), editor = CorrespondenceEditor, canvas = document.getElementById('qa'), ctx = canvas.getContext('2d');
+ const ids = ['correspondenceType','correspondenceLanguage','correspondenceSelected','correspondenceLeft','correspondenceRight','correspondenceName','correspondenceSwap','correspondenceReset','correspondenceZoomIn','correspondenceShrink','correspondenceChoose','correspondenceRestore','correspondenceUpload','correspondenceDownload','exportOne','reference','correspondenceZoom','correspondenceZoomOut','correspondencePanX','correspondencePanXOut','correspondencePanY','correspondencePanYOut'];
+ for (const id of ids) { const node = document.createElement('input'); node.id = id; document.getElementById('controls').append(node); }
+ const messages = []; let checks = 0;
+ function assert(ok, message) { if (!ok) throw new Error(message); checks++; }
+ function pixels(image) { const c = document.createElement('canvas'); c.width = 1980; c.height = 1110; c.getContext('2d').drawImage(image, 0, 0); return c.getContext('2d').getImageData(0,0,1980,1110).data; }
+ function compare(reference, outsideOnly) {
+   const actual = ctx.getImageData(0,0,1980,1110).data;
+   for (let y=0; y<1110; y++) for(let x=0; x<1980; x++) {
+     if(outsideOnly && Object.values(editor.FRAMES).some(f => x>=f.x && x<f.x+f.width && y>=f.y && y<f.y+f.height)) continue;
+     const i=(y*1980+x)*4;
+     for(let ch=0;ch<4;ch++) if(actual[i+ch]!==reference[i+ch]) throw new Error(`Artwork changed at ${x},${y}, channel ${ch}`);
+   } checks++;
+ }
+ try {
+   editor.init({canvas,isActive:()=>true,onChange:()=>{},onStatus:()=>{}}); await editor.ensureLoaded(); assert(editor.state.ready,'Templates not loaded');
+   for (const type of ['call','telegram']) for(const language of ['ar','en']) {
+     const image = new Image(); image.src=`assets/correspondence-${type}-${language}.png`; await image.decode(); const reference=pixels(image);
+     editor.state.type=type; editor.state.language=language; editor.draw(ctx); compare(reference,false);
+     [editor.state.left,editor.state.right]=[editor.state.right,editor.state.left]; editor.draw(ctx); compare(reference,true);
+     [editor.state.left,editor.state.right]=[editor.state.right,editor.state.left];
+     messages.push(`${type}/${language}: exact original and fixed artwork after swap passed`);
+   }
+   const test = document.createElement('canvas'); test.width=1800;test.height=300; const tc=test.getContext('2d');tc.fillStyle='#f035ac';tc.fillRect(0,0,1800,300);
+   const blob=await new Promise(resolve=>test.toBlob(resolve));
+   await editor.setFile('left',new File([blob],'wide-test.png',{type:'image/png'}));
+   await editor.setFile('right',new File([blob],'other-test.png',{type:'image/png'}));
+   const image=new Image();image.src='assets/correspondence-telegram-en.png';await image.decode();const reference=pixels(image);
+   for(const zoom of [1,2,4]) for(const pan of [-100,100]) {
+     Object.assign(editor.state.left,{zoom,panX:pan,panY:pan}); Object.assign(editor.state.right,{zoom,panX:-pan,panY:-pan}); editor.draw(ctx);compare(reference,true);
+     const data=ctx.getImageData(500,500,1,1).data; assert(data[0]===240 && data[1]===53 && data[2]===172,'Wrong portrait content');
+   }
+   const exported=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const bytes=new DataView(await exported.arrayBuffer());assert(bytes.getUint32(16)===1980 && bytes.getUint32(20)===1110,'Wrong PNG dimensions');
+   results.textContent=`PASS: ${checks} checks\n${messages.join('\n')}\nBoth portrait clips preserved all surrounding artwork at zoom and pan extremes.\nExport PNG: 1980 × 1110.`;
+ } catch(error) {results.textContent='FAIL: '+error.stack;}
+})();
+</script></body></html>

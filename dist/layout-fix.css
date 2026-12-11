@@ -3,7 +3,7 @@ main{direction:ltr}
   display:flex;
   direction:rtl;
   gap:10px;
-  max-width:760px;
+  max-width:1160px;
   margin:18px auto 0;
   padding:0 20px;
 }
@@ -64,3 +64,11 @@ aside{grid-column:1;grid-row:1;direction:rtl}
   .workspace{order:-1}
   aside{max-height:none}
 }
+.album-mode{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.album-mode button{min-width:0}
+.correspondence-gap{margin-top:12px}
+#correspondenceName{overflow-wrap:anywhere}
+.correspondence-mode #preview{touch-action:none}
+.correspondence-mode .stage{background:#234984}
+.correspondence-download{display:block;padding:12px;background:#008bc5;color:white;text-align:center;border-radius:10px;text-decoration:none}
+@media(max-width:1000px){.album-mode{grid-template-columns:repeat(3,minmax(0,1fr))}}

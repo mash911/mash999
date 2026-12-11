@@ -139,6 +139,11 @@ const settings = {
 };
 
 const MODE_CONFIGS = {
+  correspondence: {
+    width: 1980, height: 1110, coverShade: 0, innerShade: 0,
+    label: 'مكالمة وبرقية', editorTitle: 'مكالمة وبرقية',
+    reference: 'assets/correspondence-call-ar.png', defaults: { ...settings }
+  },
   instagram: {
     width: 1920,
     height: 1350,
@@ -221,6 +226,7 @@ const MODE_CONFIGS = {
 
 let currentMode = 'instagram';
 const modeStates = {
+  correspondence: { slides: [], selected: 0, coverId: null, shade: 0, settings: { ...MODE_CONFIGS.correspondence.defaults } },
   instagram: { slides: [], selected: 0, coverId: null, shade: MODE_CONFIGS.instagram.coverShade, blueShade: MODE_CONFIGS.instagram.coverBlueShade, settings: { ...MODE_CONFIGS.instagram.defaults } },
   facebook: { slides: [], selected: 0, coverId: null, shade: MODE_CONFIGS.facebook.coverShade, blueShade: MODE_CONFIGS.facebook.coverBlueShade, settings: { ...MODE_CONFIGS.facebook.defaults } },
   quotes: { slides: [], selected: 0, coverId: null, shade: MODE_CONFIGS.quotes.coverShade, quoteDraft: { ...QUOTE_DEFAULTS }, settings: { ...MODE_CONFIGS.quotes.defaults } },
@@ -1408,6 +1414,7 @@ function drawFlagsMode(target) {
 
 function renderTo(target, slide, previewMode = false) {
   target.clearRect(0, 0, WIDTH, HEIGHT);
+  if (currentMode === 'correspondence') { CorrespondenceEditor.draw(target); return; }
   if (currentMode === 'flags') {
     drawFlagsMode(target);
     return;
@@ -1508,8 +1515,9 @@ function syncControls() {
   const quoteMode = currentMode === 'quotes';
   const reporterMode = currentMode === 'reporter';
   const flagsMode = currentMode === 'flags';
+  const correspondenceMode = currentMode === 'correspondence';
   ['zoom','panX','panY','shade','blueShade','fill','contain','resetImage','setCover','deleteSlide','exportOne'].forEach((id) => $(id).disabled = !hasSlide);
-  $('exportOne').disabled = flagsMode ? false : !hasSlide;
+  $('exportOne').disabled = correspondenceMode ? !CorrespondenceEditor.state.ready : flagsMode ? false : !hasSlide;
   $('brandContrast').disabled = !hasSlide || !isAlbumMode();
   $('brandContrast').checked = slide?.brandContrast === true;
   $('brandContrastControl').hidden = !isAlbumMode();
@@ -1531,17 +1539,24 @@ function syncControls() {
     $('contain').classList.toggle('active', slide.fit === 'contain');
   }
   const cover = isCover(slide);
-  $('imageControls').hidden = flagsMode;
-  $('coverControls').hidden = flagsMode || quoteMode || reporterMode || !cover;
+  $('imageControls').hidden = flagsMode || correspondenceMode;
+  $('coverControls').hidden = correspondenceMode || flagsMode || quoteMode || reporterMode || !cover;
   $('quoteControls').hidden = !quoteMode;
   $('reporterControls').hidden = !reporterMode;
   $('flagsControls').hidden = !flagsMode;
+  $('correspondenceControls').hidden = !correspondenceMode;
+  document.querySelector('.album-head').hidden = correspondenceMode;
+  $('filmstrip').hidden = correspondenceMode;
+  if (correspondenceMode) {
+    CorrespondenceEditor.sync();
+    $('exportOne').textContent = '↓ تحميل الصورة كاملة PNG';
+  }
   $('shadeControl').hidden = quoteMode || flagsMode;
   $('blueShadeControl').hidden = quoteMode || flagsMode || currentMode === 'facebook' || (!reporterMode && !cover);
   $('shadeLabel').textContent = reporterMode ? 'قوة التعتيم الأسود' : currentMode === 'facebook' ? 'قوة التدرّج الجانبي للغلاف' : 'قوة التدرّج الرمادي لكل الصور';
   $('blueShadeLabel').textContent = reporterMode ? 'قوة التدرّج الأزرق' : 'قوة التدرّج الأزرق للغلاف';
-  $('innerInfo').hidden = flagsMode || quoteMode || reporterMode || !hasSlide || cover;
-  $('slideType').textContent = flagsMode ? 'علمان' : !hasSlide ? 'لا توجد صورة' : quoteMode ? 'تصريح' : reporterMode ? 'مراسل' : cover ? 'الغلاف' : 'صورة داخلية';
+  $('innerInfo').hidden = correspondenceMode || flagsMode || quoteMode || reporterMode || !hasSlide || cover;
+  $('slideType').textContent = correspondenceMode ? 'مكالمة وبرقية' : flagsMode ? 'علمان' : !hasSlide ? 'لا توجد صورة' : quoteMode ? 'تصريح' : reporterMode ? 'مراسل' : cover ? 'الغلاف' : 'صورة داخلية';
   $('setCover').hidden = flagsMode || quoteMode || reporterMode;
   $('setCover').disabled = !hasSlide || cover;
   $('setCover').textContent = cover ? '★ صورة الغلاف' : '☆ تعيين كغلاف';
@@ -1804,6 +1819,7 @@ function createExportCanvas(slide) {
 }
 
 function exportFileName(slide, index) {
+  if (currentMode === 'correspondence') return CorrespondenceEditor.filename();
   if (currentMode === 'flags') return `sana-two-flags-${flagState.background}.png`;
   const number = String(index + 1).padStart(2, '0');
   return `sana-${currentMode}-album-${number}${isCover(slide) ? '-cover' : ''}.png`;
@@ -2034,6 +2050,8 @@ function switchMode(nextMode) {
   $('dropZone').classList.toggle('reporter', currentMode === 'reporter');
   $('dropZone').classList.toggle('flags', currentMode === 'flags');
   document.body.classList.toggle('flags-mode', currentMode === 'flags');
+  document.body.classList.toggle('correspondence-mode', currentMode === 'correspondence');
+  canvas.style.cursor = '';
   $('reference').src = config.reference;
   $('reference').hidden = true;
   canvas.hidden = false;
@@ -2048,6 +2066,7 @@ function switchMode(nextMode) {
   $('modeQuotes').classList.toggle('active', currentMode === 'quotes');
   $('modeReporter').classList.toggle('active', currentMode === 'reporter');
   if ($('modeFlags')) $('modeFlags').classList.toggle('active', currentMode === 'flags');
+  $('modeCorrespondence').classList.toggle('active', currentMode === 'correspondence');
   document.title = `سانا | ${config.label}`;
   $('innerInfo').querySelector('.hint').textContent = currentMode === 'facebook'
     ? 'صورة كاملة مع شعار سانا والرابط والنقاط واسم الوكالة في مواضع قالب فيس.'
@@ -2057,6 +2076,7 @@ function switchMode(nextMode) {
   renderFilmstrip();
   render();
   if (currentMode === 'flags') ensureDefaultFlags();
+  if (currentMode === 'correspondence') CorrespondenceEditor.ensureLoaded();
   $('status').textContent = `جاهز — ${config.label} بمقاس ${outputWidth} × ${outputHeight}`;
   showToast(`تم فتح ${config.label}`);
 }
@@ -2122,14 +2142,19 @@ $('modeFacebook').addEventListener('click', () => switchMode('facebook'));
 $('modeQuotes').addEventListener('click', () => switchMode('quotes'));
 $('modeReporter').addEventListener('click', () => switchMode('reporter'));
 if ($('modeFlags')) $('modeFlags').addEventListener('click', () => switchMode('flags'));
+$('modeCorrespondence').addEventListener('click', () => switchMode('correspondence'));
 $('dropZone').addEventListener('click', () => {
-  if (currentMode === 'flags') return;
+  if (currentMode === 'flags' || currentMode === 'correspondence') return;
   if (!slides.length) $('upload').click();
 });
 ['dragenter','dragover'].forEach((type) => $('dropZone').addEventListener(type, (event) => { event.preventDefault(); $('dropZone').classList.add('dragging'); }));
 ['dragleave','drop'].forEach((type) => $('dropZone').addEventListener(type, (event) => { event.preventDefault(); $('dropZone').classList.remove('dragging'); }));
 $('dropZone').addEventListener('drop', (event) => {
-  if (currentMode === 'flags') {
+  if (currentMode === 'correspondence') {
+    const file = [...event.dataTransfer.files].find(item => item.type.startsWith('image/'));
+    const side = CorrespondenceEditor.sideAt(event) || CorrespondenceEditor.state.activeSide;
+    if (file) CorrespondenceEditor.setFile(side, file);
+  } else if (currentMode === 'flags') {
     const file = [...event.dataTransfer.files].find((item) => item.type.startsWith('image/'));
     if (file) setFlagFile(flagState.activeSide, file);
   } else addFiles(event.dataTransfer.files);
@@ -2138,7 +2163,8 @@ document.addEventListener('paste', (event) => {
   const files = [...event.clipboardData.items].filter((item) => item.kind === 'file').map((item) => item.getAsFile()).filter(Boolean);
   if (!files.length) return;
   event.preventDefault();
-  if (currentMode === 'flags') setFlagFile(flagState.activeSide, files[0]);
+  if (currentMode === 'correspondence') CorrespondenceEditor.setFile(CorrespondenceEditor.state.activeSide, files[0]);
+  else if (currentMode === 'flags') setFlagFile(flagState.activeSide, files[0]);
   else addFiles(files);
 });
 
@@ -2338,6 +2364,7 @@ $('deleteSlide').addEventListener('click', () => {
   syncControls(); renderFilmstrip(); scheduleRender(); showToast('تم حذف الصورة');
 });
 $('exportOne').addEventListener('click', () => {
+  if (currentMode === 'correspondence') { CorrespondenceEditor.download().catch(() => showToast('تعذّر تنزيل الصورة')); return; }
   if (currentMode === 'flags') { downloadFlagsImage(); return; }
   try {
     downloadCanvas(current(), selected);
@@ -2399,4 +2426,5 @@ async function init() {
   registerModelTools();
   $('status').textContent = 'جاهز — أضف صورك من الزر أو بالسحب أو اللصق';
 }
+CorrespondenceEditor.init({ canvas, isActive: () => currentMode === 'correspondence', onChange: scheduleRender, onStatus: message => { $('status').textContent = message; showToast(message); } });
 init();

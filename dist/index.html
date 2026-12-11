@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سانا | ألبوم إنستا</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d467e'/%3E%3Cpath d='M17 39h30M17 25h21' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='25' r='4' fill='%2318b9df'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="layout-fix.css?v=5"><link rel="stylesheet" href="quotes.css?v=4"><link rel="stylesheet" href="flags.css?v=3"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سانا | ألبوم إنستا</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d467e'/%3E%3Cpath d='M17 39h30M17 25h21' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='25' r='4' fill='%2318b9df'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="layout-fix.css?v=6"><link rel="stylesheet" href="quotes.css?v=4"><link rel="stylesheet" href="flags.css?v=3"></head>
 <body>
 <header><div class="brand"><img class="brand-logo" src="assets/sana-logo.png" alt="شعار سانا"><div><h1 id="editorTitle">الألبوم العرضي — إنستا</h1><p>استوديو الصور <span class="dot">•</span> <span id="headerSize">1920 × 1350</span></p></div></div><div class="actions"><button id="exportOne">↓ تصدير الصورة</button><button class="primary" id="exportAll" title="تنزيل جميع صور الألبوم داخل ملف ZIP">↓ تنزيل الألبوم كاملاً</button></div></header>
 <nav class="album-mode" aria-label="نوع الألبوم">
@@ -9,6 +9,7 @@
   <button id="modeQuotes" type="button"><span class="mode-icon">❞</span><span><b>قالب تصريحات</b><small>1080 × 1350</small></span></button>
   <button id="modeReporter" type="button"><span class="mode-icon">●</span><span><b>مراسل سانا</b><small>1080 × 1350</small></span></button>
   <button id="modeFlags" type="button"><span class="mode-icon">⚑</span><span><b>إنشاء علمين</b><small>8192 × 5112</small></span></button>
+  <button id="modeCorrespondence" type="button"><span class="mode-icon">☎</span><span><b>مكالمة وبرقية</b><small>1980 × 1110</small></span></button>
 </nav>
 <main>
 <aside>
@@ -42,14 +43,21 @@
   <section><div class="section-title"><h3>مطابقة القماش</h3><button id="resetFlags" class="text-button" type="button">تفريغ العلمين</button></div><p class="hint">الموكاب يحافظ على شكل التموجات، الحواف، والأعمدة المعدنية، ويُصدَّر بالمقاس المرجعي 8192 × 5112.</p></section>
   <datalist id="countrySuggestions"><option value="سوريا"><option value="السعودية"><option value="أمريكا"><option value="الصين"><option value="الولايات المتحدة"><option value="الإمارات"><option value="قطر"><option value="الأردن"><option value="لبنان"><option value="العراق"><option value="فلسطين"><option value="تركيا"><option value="روسيا"><option value="إيران"><option value="مصر"><option value="فرنسا"><option value="ألمانيا"><option value="إيطاليا"><option value="إسبانيا"><option value="بريطانيا"></datalist>
 </div>
+<div id="correspondenceControls" hidden>
+  <section><a id="correspondenceDownload" class="correspondence-download" download hidden>تنزيل ملف PNG الجاهز</a><p class="hint">حمّل التصميم كاملاً من زر التحميل أعلى الصفحة.</p></section>
+  <section><h3>مكالمة وبرقية</h3><label class="field-label" for="correspondenceType">نوع القالب</label><select id="correspondenceType" class="full"><option value="call">مكالمة هاتفية</option><option value="telegram">برقية</option></select><button id="correspondenceLanguage" type="button" class="full language-toggle" aria-pressed="false">اسم الوكالة: عربي — التبديل إلى English</button><button id="correspondenceSwap" type="button" class="primary full correspondence-gap">تبديل موضعي الصورتين</button></section>
+  <section><h3>الصورة داخل الإطار</h3><div class="two" role="group" aria-label="اختيار إطار الصورة"><button id="correspondenceLeft" type="button" aria-pressed="true">الصورة اليسرى</button><button id="correspondenceRight" type="button" aria-pressed="false">الصورة اليمنى</button></div><p class="hint">قف بالماوس فوق الصورة والصق بـ Ctrl+V. اسحب لتحريكها داخل الإطار، واستخدم عجلة الماوس للتكبير والتصغير.</p><b id="correspondenceSelected">الصورة اليسرى</b><p id="correspondenceName" class="hint"></p><button id="correspondenceChoose" type="button" class="full">اختيار صورة للإطار المحدد</button><input id="correspondenceUpload" type="file" accept="image/*" hidden>
+    <label class="range-label" for="correspondenceZoom">حجم الصورة <output id="correspondenceZoomOut"></output></label><input id="correspondenceZoom" type="range" min="1" max="4" step="0.01" value="1"><div class="two"><button id="correspondenceZoomIn" type="button">تكبير +</button><button id="correspondenceShrink" type="button">تصغير −</button></div>
+    <label class="range-label" for="correspondencePanX">تحريك أفقي <output id="correspondencePanXOut"></output></label><input id="correspondencePanX" type="range" min="-100" max="100" value="0"><label class="range-label" for="correspondencePanY">تحريك عمودي <output id="correspondencePanYOut"></output></label><input id="correspondencePanY" type="range" min="-100" max="100" value="0"><button id="correspondenceReset" type="button" class="full correspondence-gap">إعادة ضبط الحجم والموضع</button><button id="correspondenceRestore" type="button" class="full correspondence-gap">استعادة صورة المرجع</button><p class="hint">التصغير يتوقف عند ملء الإطار، لحماية الحواف ومنع ظهور فراغات.</p></section>
+</div>
 <section id="innerInfo" hidden><h3>صورة داخلية</h3><p class="hint">قالب أولي بسيط: صورة مع الشعار والموقع وتدرّج خفيف. نضبط تفاصيله معاً لاحقاً.</p></section>
 </aside>
 <div class="workspace">
 <div class="preview-bar"><div><span class="live-dot"></span> معاينة مباشرة <span id="counter" class="muted"></span></div><button id="referenceButton" class="small">عرض المرجع</button></div>
-<div class="stage" id="dropZone"><canvas id="preview" width="1920" height="1350" aria-label="معاينة الألبوم"></canvas><img id="reference" src="assets/example.png" alt="التصميم المرجعي المرفق" hidden></div>
+<div class="stage" id="dropZone"><canvas id="preview" width="1920" height="1350" tabindex="0" aria-label="معاينة التصميم"></canvas><img id="reference" src="assets/example.png" alt="التصميم المرجعي المرفق" hidden></div>
 <div class="preview-footer"><span id="status" role="status">جارٍ تحميل الخط…</span><span>PNG <b id="footerSize">1920 × 1350</b></span></div>
 <div class="album-head"><div><h2>صور الألبوم <span id="count" class="tag">1</span></h2><p>اسحب الصور لترتيبها، ونزّل كل صورة من الزر الموجود أسفلها.</p></div><div class="actions"><button id="setCover">☆ تعيين كغلاف</button><button id="deleteSlide" class="danger">حذف الصورة</button><button id="addImages" class="primary">＋ إضافة صور</button></div></div>
 <div id="filmstrip" class="filmstrip"></div>
 <p class="privacy">الصور تُعالج داخل المتصفح. صدّر عملك قبل إغلاق الصفحة.</p>
-  </div></main><div id="toast" role="status"></div><script src="app.js?v=82"></script>
+  </div></main><div id="toast" role="status"></div><script src="correspondence.js?v=1"></script><script src="app.js?v=83"></script>
 </body></html>
