@@ -5,6 +5,22 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
+    "deploymentId": "dpl_877ravCT2Dk1Xj1NManzGgSvN7v9",
+    "immutableUrl": "https://29-10-2026temp-album-k2ymzu6z1-mash-s-projects2.vercel.app",
+    "sourceCommit": "c98930c869b2a1f3bafaaef68e0519f9f23248d4",
+    "applicationVersion": "84",
+    "state": "READY",
+    "readyAt": "2026-12-11T07:53:50.756Z",
+    "previewDeploymentId": "dpl_6sNqa8zGGerLPerVAWeAYC27G33W",
+    "sourceFilesVerified": 63,
+    "deployedFilesVerified": 64,
+    "publicFilesVerified": [
+      "app.js",
+      "index.html",
+      "tender.js"
+    ]
+  },
+  "rollback": {
     "deploymentId": "dpl_6gWtfaPNAWaxvRktcH9FEKznzhne",
     "immutableUrl": "https://29-10-2026temp-album-fqzo13qub-mash-s-projects2.vercel.app",
     "sourceCommit": "6e8ce1be1a115b8f5c6042fa5bf8a4c058a7a6f3",
@@ -17,28 +33,31 @@
     "publicFilesVerified": [
       "app.js",
       "index.html"
-    ]
-  },
-  "rollback": {
-    "deploymentId": "dpl_HDBs8Nx3z2qrNoWXBgqqU1JyJHrp",
-    "immutableUrl": "https://29-10-2026temp-album-etjaiuflf-mash-s-projects2.vercel.app",
-    "sourceCommit": "ff62ae40b7f9fa79e43fef4631762bbfa956f8a6",
-    "applicationVersion": "82",
-    "state": "READY",
-    "readyAt": "2026-12-05T08:18:00.318Z",
-    "previewDeploymentId": "dpl_FxvP4AQcoBEKJfRYYvafF9WKdidh",
-    "sourceFilesVerified": 53,
-    "deployedFilesVerified": 54,
-    "publicFilesVerified": [
-      "app.js",
-      "index.html"
     ],
-    "backupDirectory": "release-backups/2026-12-11_10-02-46-116-pre-call-telegram",
+    "backupDirectory": "release-backups/2026-12-11_10-36-02-533-pre-tender",
     "archive": "previous-vercel-production-exact.zip",
-    "filesVerified": 53
+    "filesVerified": 58
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_HDBs8Nx3z2qrNoWXBgqqU1JyJHrp",
+      "immutableUrl": "https://29-10-2026temp-album-etjaiuflf-mash-s-projects2.vercel.app",
+      "sourceCommit": "ff62ae40b7f9fa79e43fef4631762bbfa956f8a6",
+      "applicationVersion": "82",
+      "state": "READY",
+      "readyAt": "2026-12-05T08:18:00.318Z",
+      "previewDeploymentId": "dpl_FxvP4AQcoBEKJfRYYvafF9WKdidh",
+      "sourceFilesVerified": 53,
+      "deployedFilesVerified": 54,
+      "publicFilesVerified": [
+        "app.js",
+        "index.html"
+      ],
+      "backupDirectory": "release-backups/2026-12-11_10-02-46-116-pre-call-telegram",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 53
+    },
     {
       "deploymentId": "dpl_Ay7Ax5uHHbpiMQ4f9HX8kfGoiJre",
       "immutableUrl": "https://29-10-2026temp-album-f45zg576q-mash-s-projects2.vercel.app",

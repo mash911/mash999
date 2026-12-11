@@ -139,6 +139,11 @@ const settings = {
 };
 
 const MODE_CONFIGS = {
+  tender: {
+    width: 1920, height: 1080, coverShade: 0, innerShade: 0,
+    label: 'مناقصة', editorTitle: 'قالب المناقصة',
+    reference: 'assets/tender-reference-right.png', defaults: { ...settings }
+  },
   correspondence: {
     width: 1980, height: 1110, coverShade: 0, innerShade: 0,
     label: 'مكالمة وبرقية', editorTitle: 'مكالمة وبرقية',
@@ -226,6 +231,7 @@ const MODE_CONFIGS = {
 
 let currentMode = 'instagram';
 const modeStates = {
+  tender: { slides: [], selected: 0, coverId: null, shade: 0, settings: { ...MODE_CONFIGS.tender.defaults } },
   correspondence: { slides: [], selected: 0, coverId: null, shade: 0, settings: { ...MODE_CONFIGS.correspondence.defaults } },
   instagram: { slides: [], selected: 0, coverId: null, shade: MODE_CONFIGS.instagram.coverShade, blueShade: MODE_CONFIGS.instagram.coverBlueShade, settings: { ...MODE_CONFIGS.instagram.defaults } },
   facebook: { slides: [], selected: 0, coverId: null, shade: MODE_CONFIGS.facebook.coverShade, blueShade: MODE_CONFIGS.facebook.coverBlueShade, settings: { ...MODE_CONFIGS.facebook.defaults } },
@@ -1414,6 +1420,7 @@ function drawFlagsMode(target) {
 
 function renderTo(target, slide, previewMode = false) {
   target.clearRect(0, 0, WIDTH, HEIGHT);
+  if (currentMode === 'tender') { TenderEditor.draw(target); return; }
   if (currentMode === 'correspondence') { CorrespondenceEditor.draw(target); return; }
   if (currentMode === 'flags') {
     drawFlagsMode(target);
@@ -1516,6 +1523,8 @@ function syncControls() {
   const reporterMode = currentMode === 'reporter';
   const flagsMode = currentMode === 'flags';
   const correspondenceMode = currentMode === 'correspondence';
+  const tenderMode = currentMode === 'tender';
+  const standaloneMode = correspondenceMode || tenderMode;
   ['zoom','panX','panY','shade','blueShade','fill','contain','resetImage','setCover','deleteSlide','exportOne'].forEach((id) => $(id).disabled = !hasSlide);
   $('exportOne').disabled = correspondenceMode ? !CorrespondenceEditor.state.ready : flagsMode ? false : !hasSlide;
   $('brandContrast').disabled = !hasSlide || !isAlbumMode();
@@ -1539,24 +1548,26 @@ function syncControls() {
     $('contain').classList.toggle('active', slide.fit === 'contain');
   }
   const cover = isCover(slide);
-  $('imageControls').hidden = flagsMode || correspondenceMode;
-  $('coverControls').hidden = correspondenceMode || flagsMode || quoteMode || reporterMode || !cover;
+  $('imageControls').hidden = flagsMode || standaloneMode;
+  $('coverControls').hidden = standaloneMode || flagsMode || quoteMode || reporterMode || !cover;
   $('quoteControls').hidden = !quoteMode;
   $('reporterControls').hidden = !reporterMode;
   $('flagsControls').hidden = !flagsMode;
   $('correspondenceControls').hidden = !correspondenceMode;
-  document.querySelector('.album-head').hidden = correspondenceMode;
-  $('filmstrip').hidden = correspondenceMode;
+  $('tenderControls').hidden = !tenderMode;
+  document.querySelector('.album-head').hidden = standaloneMode;
+  $('filmstrip').hidden = standaloneMode;
   if (correspondenceMode) {
     CorrespondenceEditor.sync();
     $('exportOne').textContent = '↓ تحميل الصورة كاملة PNG';
   }
+  if (tenderMode) { TenderEditor.sync(); $('exportOne').textContent = '↓ تحميل المناقصة كاملة PNG'; }
   $('shadeControl').hidden = quoteMode || flagsMode;
   $('blueShadeControl').hidden = quoteMode || flagsMode || currentMode === 'facebook' || (!reporterMode && !cover);
   $('shadeLabel').textContent = reporterMode ? 'قوة التعتيم الأسود' : currentMode === 'facebook' ? 'قوة التدرّج الجانبي للغلاف' : 'قوة التدرّج الرمادي لكل الصور';
   $('blueShadeLabel').textContent = reporterMode ? 'قوة التدرّج الأزرق' : 'قوة التدرّج الأزرق للغلاف';
-  $('innerInfo').hidden = correspondenceMode || flagsMode || quoteMode || reporterMode || !hasSlide || cover;
-  $('slideType').textContent = correspondenceMode ? 'مكالمة وبرقية' : flagsMode ? 'علمان' : !hasSlide ? 'لا توجد صورة' : quoteMode ? 'تصريح' : reporterMode ? 'مراسل' : cover ? 'الغلاف' : 'صورة داخلية';
+  $('innerInfo').hidden = standaloneMode || flagsMode || quoteMode || reporterMode || !hasSlide || cover;
+  $('slideType').textContent = tenderMode ? 'مناقصة' : correspondenceMode ? 'مكالمة وبرقية' : flagsMode ? 'علمان' : !hasSlide ? 'لا توجد صورة' : quoteMode ? 'تصريح' : reporterMode ? 'مراسل' : cover ? 'الغلاف' : 'صورة داخلية';
   $('setCover').hidden = flagsMode || quoteMode || reporterMode;
   $('setCover').disabled = !hasSlide || cover;
   $('setCover').textContent = cover ? '★ صورة الغلاف' : '☆ تعيين كغلاف';
@@ -1819,6 +1830,7 @@ function createExportCanvas(slide) {
 }
 
 function exportFileName(slide, index) {
+  if (currentMode === 'tender') return `sana-tender-${TenderEditor.state.side}.png`;
   if (currentMode === 'correspondence') return CorrespondenceEditor.filename();
   if (currentMode === 'flags') return `sana-two-flags-${flagState.background}.png`;
   const number = String(index + 1).padStart(2, '0');
@@ -2051,6 +2063,7 @@ function switchMode(nextMode) {
   $('dropZone').classList.toggle('flags', currentMode === 'flags');
   document.body.classList.toggle('flags-mode', currentMode === 'flags');
   document.body.classList.toggle('correspondence-mode', currentMode === 'correspondence');
+  document.body.classList.toggle('tender-mode', currentMode === 'tender');
   canvas.style.cursor = '';
   $('reference').src = config.reference;
   $('reference').hidden = true;
@@ -2067,6 +2080,7 @@ function switchMode(nextMode) {
   $('modeReporter').classList.toggle('active', currentMode === 'reporter');
   if ($('modeFlags')) $('modeFlags').classList.toggle('active', currentMode === 'flags');
   $('modeCorrespondence').classList.toggle('active', currentMode === 'correspondence');
+  $('modeTender').classList.toggle('active', currentMode === 'tender');
   document.title = `سانا | ${config.label}`;
   $('innerInfo').querySelector('.hint').textContent = currentMode === 'facebook'
     ? 'صورة كاملة مع شعار سانا والرابط والنقاط واسم الوكالة في مواضع قالب فيس.'
@@ -2077,6 +2091,7 @@ function switchMode(nextMode) {
   render();
   if (currentMode === 'flags') ensureDefaultFlags();
   if (currentMode === 'correspondence') CorrespondenceEditor.ensureLoaded();
+  if (currentMode === 'tender') TenderEditor.ensureLoaded();
   $('status').textContent = `جاهز — ${config.label} بمقاس ${outputWidth} × ${outputHeight}`;
   showToast(`تم فتح ${config.label}`);
 }
@@ -2143,14 +2158,18 @@ $('modeQuotes').addEventListener('click', () => switchMode('quotes'));
 $('modeReporter').addEventListener('click', () => switchMode('reporter'));
 if ($('modeFlags')) $('modeFlags').addEventListener('click', () => switchMode('flags'));
 $('modeCorrespondence').addEventListener('click', () => switchMode('correspondence'));
+$('modeTender').addEventListener('click', () => switchMode('tender'));
 $('dropZone').addEventListener('click', () => {
-  if (currentMode === 'flags' || currentMode === 'correspondence') return;
+  if (currentMode === 'flags' || currentMode === 'correspondence' || currentMode === 'tender') return;
   if (!slides.length) $('upload').click();
 });
 ['dragenter','dragover'].forEach((type) => $('dropZone').addEventListener(type, (event) => { event.preventDefault(); $('dropZone').classList.add('dragging'); }));
 ['dragleave','drop'].forEach((type) => $('dropZone').addEventListener(type, (event) => { event.preventDefault(); $('dropZone').classList.remove('dragging'); }));
 $('dropZone').addEventListener('drop', (event) => {
-  if (currentMode === 'correspondence') {
+  if (currentMode === 'tender') {
+    const file = [...event.dataTransfer.files].find(item => item.type.startsWith('image/'));
+    if (file) TenderEditor.setFile(file);
+  } else if (currentMode === 'correspondence') {
     const file = [...event.dataTransfer.files].find(item => item.type.startsWith('image/'));
     const side = CorrespondenceEditor.sideAt(event) || CorrespondenceEditor.state.activeSide;
     if (file) CorrespondenceEditor.setFile(side, file);
@@ -2163,7 +2182,8 @@ document.addEventListener('paste', (event) => {
   const files = [...event.clipboardData.items].filter((item) => item.kind === 'file').map((item) => item.getAsFile()).filter(Boolean);
   if (!files.length) return;
   event.preventDefault();
-  if (currentMode === 'correspondence') CorrespondenceEditor.setFile(CorrespondenceEditor.state.activeSide, files[0]);
+  if (currentMode === 'tender') TenderEditor.setFile(files[0]);
+  else if (currentMode === 'correspondence') CorrespondenceEditor.setFile(CorrespondenceEditor.state.activeSide, files[0]);
   else if (currentMode === 'flags') setFlagFile(flagState.activeSide, files[0]);
   else addFiles(files);
 });
@@ -2364,6 +2384,7 @@ $('deleteSlide').addEventListener('click', () => {
   syncControls(); renderFilmstrip(); scheduleRender(); showToast('تم حذف الصورة');
 });
 $('exportOne').addEventListener('click', () => {
+  if (currentMode === 'tender') { TenderEditor.download().catch(() => showToast('تعذّر تنزيل المناقصة')); return; }
   if (currentMode === 'correspondence') { CorrespondenceEditor.download().catch(() => showToast('تعذّر تنزيل الصورة')); return; }
   if (currentMode === 'flags') { downloadFlagsImage(); return; }
   try {
@@ -2427,4 +2448,5 @@ async function init() {
   $('status').textContent = 'جاهز — أضف صورك من الزر أو بالسحب أو اللصق';
 }
 CorrespondenceEditor.init({ canvas, isActive: () => currentMode === 'correspondence', onChange: scheduleRender, onStatus: message => { $('status').textContent = message; showToast(message); } });
+TenderEditor.init({ canvas, isActive: () => currentMode === 'tender', onChange: scheduleRender, onStatus: message => { $('status').textContent = message; showToast(message); } });
 init();

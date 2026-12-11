@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../"><title>Tender rendering verification</title></head><body><h1>Tender rendering verification</h1><pre id="results">Running…</pre><div id="controls" hidden></div><canvas id="qa" width="1920" height="1080"></canvas><script src="tender.js"></script><script>
+(async()=>{
+ const results=document.getElementById('results'),editor=TenderEditor,canvas=document.getElementById('qa'),ctx=canvas.getContext('2d');
+ const ids=['tenderLeft','tenderRight','tenderChoose','tenderUpload','tenderReset','tenderDownload','tenderImageName','tenderZoom','tenderZoomOut','tenderPanX','tenderPanXOut','tenderPanY','tenderPanYOut','tenderEnvelopeSize','tenderEnvelopeSizeOut','tenderBottom','tenderBottomOut','exportOne','reference'];
+ for(const id of ids){const e=document.createElement('input');e.id=id;document.getElementById('controls').append(e);}
+ let checks=0;const messages=[];function assert(ok,message){if(!ok)throw new Error(message);checks++;}
+ function pixel(x,y){return [...ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data];}
+ try{
+   editor.init({canvas,isActive:()=>true,onChange:()=>{},onStatus:()=>{}});await editor.ensureLoaded();assert(editor.state.ready,'Envelope load failed');
+   const source=document.createElement('canvas');source.width=2400;source.height=400;const sc=source.getContext('2d');
+   const interiors={};
+   for(const color of ['#0184fe','#e91678']){
+     sc.fillStyle=color;sc.fillRect(0,0,source.width,source.height);const blob=await new Promise(resolve=>source.toBlob(resolve));await editor.setFile(new File([blob],'background.png',{type:'image/png'}));
+     for(const side of ['left','right']){
+       editor.state.side=side;
+       for(const zoom of [1,4])for(const pan of [-100,100]){
+         Object.assign(editor.state,{zoom,panX:pan,panY:pan});editor.draw(ctx);
+         assert(pixel(20,20).slice(0,3).join(',')===(color==='#0184fe'?'1,132,254':'233,22,120'),'Background missing or covered by opaque rectangle');
+         const image=new Image();image.src=`assets/tender-envelope-${side}.png`;await image.decode();
+         const tmp=document.createElement('canvas');tmp.width=image.width;tmp.height=image.height;const tc=tmp.getContext('2d');tc.drawImage(image,0,0);
+         assert(tc.getImageData(0,0,1,1).data[3]===0,'Envelope background is opaque');
+         const data=tc.getImageData(0,0,image.width,image.height).data;let l=image.width,r=-1,t=image.height,b=-1;
+         for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(data[(y*image.width+x)*4+3]>4){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+         const p=editor.envelopePlacement(r-l+1,b-t+1);const center=pixel(p.x+p.width*.5,p.y+p.height*.5);
+         // The supplied cutouts retain alpha 253 in the paper. Allow its
+         // expected <=3/255 compositing difference across these backgrounds.
+         if(interiors[side])assert(center.every((n,i)=>Math.abs(n-interiors[side][i])<=3),`Foreground changed or went behind background: ${side}/${color}/${zoom}/${pan}`);else interiors[side]=center;
+       }
+       messages.push(`${side}/${color}: transparent foreground stayed fixed above background at zoom/pan extremes`);
+     }
+   }
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const png=new DataView(await blob.arrayBuffer());assert(png.getUint32(16)===1920&&png.getUint32(20)===1080,'Wrong export dimensions');
+   results.textContent=`PASS: ${checks} checks\n${messages.join('\n')}\nExport PNG: 1920 × 1080.`;
+ }catch(error){results.textContent='FAIL: '+error.stack;}
+})();
+</script></body></html>
