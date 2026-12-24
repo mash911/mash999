@@ -33,9 +33,14 @@ function check(ok,message){assert.ok(ok,message);checks++;}
    const rendered=[];
    for(let i=0;i<layout.lines.length;i++){
      const output=context.reporterLineOutput(ctx,layout.lines[i],layout,slide,i);rendered.push(output);
-     check(clean(output)===clean(layout.lines[i]),'Kashida changed words');check(ctx.measureText(output).width<=780.01,'Text too wide');
+     const ink=context.reporterInkWidth(ctx.measureText(output));
+     check(clean(output)===clean(layout.lines[i]),'Kashida changed words');check(ink<=780.01,'Text too wide');
+     if (text===titles[0]) {
+       check(780-ink<ctx.measureText('ـ').width+.01,'Spare width left for a full tatweel');
+       check(output.split(' ').every(word=>word.includes('ـ')),'A word with safe joins was skipped');
+     }
      const maxLength=Math.max(0,...[...output.matchAll(/ـ+/gu)].map(m=>m[0].length));
-     check(maxLength*ctx.measureText('ـ').width<=layout.fontSize*2.8+1,'Runaway kashida');
+     check(maxLength*ctx.measureText('ـ').width<=layout.fontSize*3.2+1,'Runaway kashida');
    }
    context.drawReporterTitle(ctx,slide);
    const pixels=ctx.getImageData(0,0,1080,1350).data;let top=1350,bottom=-1,left=1080,right=-1;

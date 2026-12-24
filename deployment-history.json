@@ -5,6 +5,23 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
+    "deploymentId": "dpl_8fkdGj5HSCUv73mjoYUMhwuy8S83",
+    "immutableUrl": "https://29-10-2026temp-album-hxhpt5gil-mash-s-projects2.vercel.app",
+    "sourceCommit": "c342d46221d1ec256cb908716ca2ac6d7b761d0a",
+    "applicationVersion": "88",
+    "state": "READY",
+    "readyAt": "2026-12-24T10:39:58.215Z",
+    "previewDeploymentId": "dpl_2f4ZbZewCdEvCYz3yVT6xz1i9ZSf",
+    "sourceFilesVerified": 64,
+    "deployedFilesVerified": 65,
+    "publicFilesVerified": [
+      "index.html",
+      "app.js",
+      "reporter-layout.js"
+    ],
+    "verification": "16 tests and 313 offline Ghroob checks. Reporter kashida prioritizes safe joins. Browser preview unavailable. Preview and production files match, public HTTP 200."
+  },
+  "rollback": {
     "deploymentId": "dpl_81q2uQDRTJwFtHMWYJm64pQbdK3q",
     "immutableUrl": "https://29-10-2026temp-album-kkmxw4zlc-mash-s-projects2.vercel.app",
     "sourceCommit": "bf8b0d3179f53d99a2a2dbfe84715fca7309eea5",
@@ -19,30 +36,33 @@
       "app.js",
       "reporter-layout.js"
     ],
-    "verification": "16 tests and 299 offline Ghroob raster checks. Reference edges and breaks verified. Browser preview unavailable. Preview and production files match, public HTTP 200."
-  },
-  "rollback": {
-    "deploymentId": "dpl_EmVc3hzUgQNQPWFzZLNoNeTLz8o9",
-    "immutableUrl": "https://29-10-2026temp-album-c7vywzbbw-mash-s-projects2.vercel.app",
-    "sourceCommit": "3c229411d0bdcb992c4b0c61c1ce6351eacb8387",
-    "applicationVersion": "86",
-    "state": "READY",
-    "readyAt": "2026-12-24T10:21:31.828Z",
-    "previewDeploymentId": "dpl_FRzPaevdz4rF1DcZX8WCaRwYUmYF",
-    "sourceFilesVerified": 64,
-    "deployedFilesVerified": 65,
-    "publicFilesVerified": [
-      "index.html",
-      "app.js",
-      "reporter-layout.js"
-    ],
-    "verification": "15 tests and 245 offline Ghroob raster checks, both edges verified for 35 lines. Browser preview unavailable. Preview and production files match, public HTTP 200.",
-    "backupDirectory": "release-backups/2026-12-24_13-24-57-181-pre-reporter-reference",
+    "verification": "16 tests and 299 offline Ghroob raster checks. Reference edges and breaks verified. Browser preview unavailable. Preview and production files match, public HTTP 200.",
+    "backupDirectory": "release-backups/2026-12-24_13-37-34-155-pre-reporter-kashida",
     "archive": "previous-vercel-production-exact.zip",
     "filesVerified": 64
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_EmVc3hzUgQNQPWFzZLNoNeTLz8o9",
+      "immutableUrl": "https://29-10-2026temp-album-c7vywzbbw-mash-s-projects2.vercel.app",
+      "sourceCommit": "3c229411d0bdcb992c4b0c61c1ce6351eacb8387",
+      "applicationVersion": "86",
+      "state": "READY",
+      "readyAt": "2026-12-24T10:21:31.828Z",
+      "previewDeploymentId": "dpl_FRzPaevdz4rF1DcZX8WCaRwYUmYF",
+      "sourceFilesVerified": 64,
+      "deployedFilesVerified": 65,
+      "publicFilesVerified": [
+        "index.html",
+        "app.js",
+        "reporter-layout.js"
+      ],
+      "verification": "15 tests and 245 offline Ghroob raster checks, both edges verified for 35 lines. Browser preview unavailable. Preview and production files match, public HTTP 200.",
+      "backupDirectory": "release-backups/2026-12-24_13-24-57-181-pre-reporter-reference",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 64
+    },
     {
       "deploymentId": "dpl_6AdL4TtNeTCDgzniQvD333MBe1Ey",
       "immutableUrl": "https://29-10-2026temp-album-qxthjtkh6-mash-s-projects2.vercel.app",

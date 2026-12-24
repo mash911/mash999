@@ -1007,29 +1007,40 @@ function reporterLineOutput(target, line, layout, slide, index) {
   const slots = wordKashidaSlots(line, position, true);
   if (!slots.length) return line;
   const unit = Math.max(1, target.measureText('ـ').width);
-  const slack = width - target.measureText(line).width;
-  // Share extra width between joins and spaces. Use secondary joins on sparse
-  // lines before allowing any one word to take a disproportionate extension.
-  const spaceBudget = Math.min(gaps * em * 1.5, slack * (slack > em * 5 ? .18 : .12));
-  const wanted = Math.floor((slack - spaceBudget) / unit);
+  // Budget the visible ink, including the words' normal spaces. Spend the
+  // spare width on safe joins before adding any extra space between words.
+  const slack = width - reporterInkWidth(target.measureText(line));
+  const wanted = Math.floor(slack / unit);
   if (wanted < 1) return line;
-  const limit = Math.floor(em * (slots.length >= 3 && gaps ? 2.8 : 1.15) / unit);
-  const perSlot = Math.min(limit, Math.max(Math.floor(em * .65 / unit), Math.ceil(wanted / slots.length)));
-  if (!perSlot) return line;
+  const limit = Math.floor(em * (slots.length >= 3 && gaps ? 3.2 : 1.15) / unit);
+  if (!limit) return line;
+  const perSlot = Math.min(limit, Math.max(1, Math.floor(em * .65 / unit), Math.ceil(wanted / slots.length)));
   const concentration = Number(slide.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration);
   const active = Math.min(slots.length, Math.max(1, Math.ceil(wanted / perSlot),
     Math.round(slots.length * (1 - concentration * .0085))));
   const seed = Math.abs(Number(slide.reporterKashidaSeed) || 0);
   const rotation = seed ? (seed + index) % slots.length : 0;
   const ordered = [...slots.slice(rotation), ...slots.slice(0, rotation)].slice(0, active);
-  for (let total = Math.min(wanted, perSlot * active); total > 0; total--) {
+  // Shaping can change the width of an inserted tatweel. Verify the actual
+  // result and keep the longest in-bounds run, without scaling the glyphs.
+  const capacity = limit * active;
+  const atLength = total => {
     const counts = new Map(ordered.map((offset, i) => [offset, Math.floor(total / active) + (i < total % active ? 1 : 0)]));
     let output = '';
     for (let i = 0; i < line.length; i++) output += line[i] + 'ـ'.repeat(counts.get(i + 1) || 0);
-    const m = target.measureText(output);
-    if (Math.max(m.width, reporterInkWidth(m)) <= width) return output;
+    return output;
+  };
+  let total = Math.min(wanted, capacity);
+  let output = atLength(total);
+  while (total > 0 && reporterInkWidth(target.measureText(output)) > width) {
+    output = atLength(--total);
   }
-  return line;
+  while (total < capacity) {
+    const longer = atLength(++total);
+    if (reporterInkWidth(target.measureText(longer)) > width) break;
+    output = longer;
+  }
+  return output;
 }
 
 function reporterInkWidth(metrics) {
@@ -1042,6 +1053,7 @@ function drawReporterTitle(target, slide) {
   target.textAlign = 'right';
   target.textBaseline = 'alphabetic';
   target.fillStyle = '#fff';
+  if ('letterSpacing' in target) target.letterSpacing = '0px';
   if ('wordSpacing' in target) target.wordSpacing = '0px';
   const layout = reporterTextLayout(target, slide);
   const margin = Number(slide.reporterRightMargin ?? REPORTER_DEFAULTS.reporterRightMargin);

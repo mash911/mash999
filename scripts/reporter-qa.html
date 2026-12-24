@@ -17,9 +17,11 @@ document.getElementById('app').addEventListener('load',async()=>{
      assert(layout.startY-layout.ascent>=layout.box.top-.01,'Text overlaps badge');assert(layout.startY+(count-1)*layout.advance+layout.descent<=layout.box.bottom+.01,'Text overlaps footer');
      for(let i=0;i<layout.lines.length;i++){
        const line=layout.lines[i],output=win.reporterLineOutput(ctx,line,layout,slide,i);
-       assert(clean(output)===clean(line),'Kashida changed a word');assert(ctx.measureText(output).width<=780.01,'Text exceeds width');
+       const ink=win.reporterInkWidth(ctx.measureText(output));
+       assert(clean(output)===clean(line),'Kashida changed a word');assert(ink<=780.01,'Text exceeds width');
+       if(text===titles[0])assert(780-ink<ctx.measureText('ـ').width+.01,'Spare width left for a full tatweel');
        const maxLength=Math.max(0,...[...output.matchAll(/ـ+/gu)].map(m=>m[0].length));
-       assert(maxLength*ctx.measureText('ـ').width<=layout.fontSize*2.8+1,'Runaway kashida');
+       assert(maxLength*ctx.measureText('ـ').width<=layout.fontSize*3.2+1,'Runaway kashida');
      }
      win.drawReporterTitle(ctx,slide);
      const pixels=ctx.getImageData(0,0,1080,1350).data;let top=1350,bottom=-1,left=1080,right=-1;
