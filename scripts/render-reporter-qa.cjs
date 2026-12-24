@@ -9,7 +9,7 @@ const { createCanvas, loadImage, GlobalFonts } = require(path.resolve(rendererPa
 const root = path.resolve(__dirname, '..');
 GlobalFonts.registerFromPath(path.join(root, 'assets/Ghroob-Bold.otf'), 'GhroobBoldRound');
 const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-const context = vm.createContext({ ReporterLayout: require('../reporter-layout.js') });
+const context = vm.createContext({ ReporterLayout: require('../reporter-layout.js'), MODE_CONFIGS:{reporter:{width:1080}} });
 vm.runInContext(source.slice(source.indexOf('const REPORTER_DEFAULTS ='), source.indexOf('const settings =')), context);
 vm.runInContext(source.slice(source.indexOf('const stretchable ='), source.indexOf('function drawAlbumGradients(')), context);
 vm.runInContext(source.slice(source.indexOf('function reporterTextLayout('), source.indexOf('function drawReporterMode(')), context);
@@ -23,7 +23,7 @@ function check(ok,message){assert.ok(ok,message);checks++;}
  const badge=await loadImage(path.join(root,'assets/reporter-badge.png'));
  const essential=await loadImage(path.join(root,'assets/reporter-essential.png'));
  for(const count of [3,4]) for(const text of titles){
-   const canvas=createCanvas(1080,1350),ctx=canvas.getContext('2d');ctx.direction='rtl';ctx.textAlign='center';
+   const canvas=createCanvas(1080,1350),ctx=canvas.getContext('2d');ctx.direction='rtl';ctx.textAlign='right';
    const slide={reporterTitle:text,reporterLineCount:count,reporterManualLines:text.includes('\n'),reporterAutoKashida:true,reporterFont:86,reporterLineHeight:1.28,reporterY:895,reporterJustify:true,reporterConcentration:100,reporterPosition:100};
    const layout=context.reporterTextLayout(ctx,slide);
    check(layout.lines.length===count,'Wrong line count');check(clean(layout.lines.join(' '))===clean(text),'Words lost');
@@ -33,14 +33,24 @@ function check(ok,message){assert.ok(ok,message);checks++;}
      const output=context.reporterLineOutput(ctx,layout.lines[i],layout,slide,i);rendered.push(output);
      check(clean(output)===clean(layout.lines[i]),'Kashida changed words');check(ctx.measureText(output).width<=780.01,'Text too wide');
      const maxLength=Math.max(0,...[...output.matchAll(/ـ+/gu)].map(m=>m[0].length));
-     check(maxLength*ctx.measureText('ـ').width<=layout.fontSize*.65+1,'Runaway kashida');
+     check(maxLength*ctx.measureText('ـ').width<=layout.fontSize*2.8+1,'Runaway kashida');
    }
    context.drawReporterTitle(ctx,slide);
    const pixels=ctx.getImageData(0,0,1080,1350).data;let top=1350,bottom=-1,left=1080,right=-1;
    for(let y=0;y<1350;y++)for(let x=0;x<1080;x++)if(pixels[(y*1080+x)*4+3]>16){top=Math.min(top,y);bottom=Math.max(bottom,y);left=Math.min(left,x);right=Math.max(right,x);}
    check(top>=798&&bottom<=1157,`Actual ink out of safe area ${top}-${bottom}`);check(left>=140&&right<=940,`Actual ink too wide ${left}-${right}`);
    const png=canvas.toBuffer('image/png');check(png.readUInt32BE(16)===1080&&png.readUInt32BE(20)===1350,'Wrong PNG dimensions');
-   reports.push({count,text,font:layout.fontSize,lines:rendered,ink:{left,top,right,bottom}});
+   const edges=[];
+   for (let row=0;row<count;row++){
+     const y0=Math.floor(layout.startY+row*layout.advance-layout.ascent);
+     const y1=Math.ceil(layout.startY+row*layout.advance+layout.descent);
+     let edge=-1, first=1080;
+     for(let y=y0;y<y1;y++) for(let x=0;x<1080;x++) if(pixels[(y*1080+x)*4+3]>16){edge=Math.max(x,edge);first=Math.min(x,first);}
+     check(Math.abs(edge+1-930)<=2,`Row ${row+1} right edge at ${edge}`);
+     if (rendered[row].includes(' ')) check(Math.abs(first-150)<=2,`Row ${row+1} left edge at ${first}`);
+     edges.push([first,edge]);
+   }
+   reports.push({count,text,font:layout.fontSize,lines:rendered,edges,ink:{left,top,right,bottom}});
    if(text===titles[0]){
      ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#193d6e';ctx.fillRect(0,0,1080,1350);ctx.globalCompositeOperation='source-over';
      ctx.drawImage(badge,508,654,441,112);ctx.drawImage(essential,75,100,930,1150);

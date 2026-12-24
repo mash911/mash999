@@ -16,7 +16,9 @@ const ReporterLayout = (() => {
         const previous = states[row - 1][start]; if (!previous) continue;
         const line = words.slice(start, end).join(' '), width = measure(line);
         if (width > maxWidth) continue;
-        const orphan = end - start === 1 && words.length >= count * 2 ? desired ** 2 * .2 : 0;
+        // A one-word row cannot share excess width across word gaps. Keep
+        // at least two words together when the headline and available width allow it.
+        const orphan = end - start === 1 && words.length >= count * 2 ? desired ** 2 * 2 : 0;
         const connector = row < count && trailingConnectors.has(words[end - 1]) ? desired ** 2 * .35 : 0;
         const cost = previous.cost + (desired - width) ** 2 + orphan + connector;
         if (!states[row][end] || cost < states[row][end].cost) states[row][end] = { cost, lines: [...previous.lines, line] };

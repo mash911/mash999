@@ -29,4 +29,40 @@ test('bounds every reporter kashida slot even when concentration selects a singl
  const output=context.justifyArabicLine(target,line,Math.min(780,base*1.14),true,100,100,0,100,{maxPerSlot:3});
  assert.equal(output.replace(/ـ/g,''),line);assert.ok(Math.max(0,...[...output.matchAll(/ـ+/gu)].map(m=>m[0].length))<=3);assert.ok(target.measureText(output).width<=base*1.14);
 });
-test('fitting never stretches or compresses glyphs horizontally',()=>{const draw=source.slice(source.indexOf('function drawReporterTitle('),source.indexOf('function drawReporterMode('));assert.ok(!draw.includes('scale('));assert.match(draw,/fillText\(output, 540, layout.startY \+ index \* layout.advance\)/);});
+test('each row starts at the same visible right edge, without scaling or squeezing',()=>{
+  const render = vm.createContext({ ReporterLayout:layout, MODE_CONFIGS:{reporter:{width:1080}} });
+  for (const [start,end] of [['const REPORTER_DEFAULTS =','const settings ='],['const stretchable =','function drawAlbumGradients('],['function reporterTextLayout(','function drawReporterMode(']]) {
+    vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),render);
+  }
+  for (const count of [3,4]) for (const margin of [undefined,75,180,225]) for (const justify of [true,false]) {
+    const starts=[];
+    const canvas={
+      wordSpacing:'0px',
+      save(){},restore(){},
+      measureText(text){
+        const base=target.measureText.call(this,text);
+        const width=base.width+parseFloat(this.wordSpacing)*(text.split(' ').length-1);
+        const right=-(text.length%7);
+        return {...base,width,actualBoundingBoxLeft:width-right,actualBoundingBoxRight:right};
+      },
+      fillText(text,x,y,...extra){
+        assert.equal(this.direction,'rtl');assert.equal(this.textAlign,'right');
+        assert.deepEqual(extra,[]);assert.ok(Number.isFinite(y));
+        const m=this.measureText(text);
+        starts.push(x+m.actualBoundingBoxRight);
+        if (justify && text.includes(' ')) assert.ok(Math.abs(x-m.actualBoundingBoxLeft-(1080-(margin??150)-780))<.001);
+        if (!justify) { assert.equal(this.wordSpacing,'0px'); assert.ok(!text.includes('ـ')); }
+      }
+    };
+    render.drawReporterTitle(canvas,{reporterTitle:title,reporterLineCount:count,reporterJustify:justify,reporterRightMargin:margin});
+    assert.deepEqual(starts,Array(count).fill(1080-(margin??150)));
+  }
+});
+test('short rows can share safe joins without breaking protected words or lam-alef',()=>{
+  for(const text of ['لا','إلا','الا','إلى','وإلى','إِلَى','كلام','لَا','لآ','لإ','لٱ']) {
+    assert.deepEqual(Array.from(context.wordKashidaSlots(text,100,true)),[]);
+  }
+  assert.deepEqual(Array.from(context.wordKashidaSlots('دمشق',100,true)),[3,2]);
+  const rows=check('لا إلا إلى كلام اجتماع التعاون وإقامة العلاقات',4).lines;
+  assert.ok(rows.every(line=>line.includes(' ')));
+});

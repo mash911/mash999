@@ -5,43 +5,83 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
-    "deploymentId": "dpl_817dhz3unuEK9KtQABUf5GKJ8QkL",
-    "immutableUrl": "https://29-10-2026temp-album-bx9egbs6f-mash-s-projects2.vercel.app",
-    "sourceCommit": "e697428cb6c604e2a6b2650b72f66185cdfb085d",
-    "applicationVersion": "85",
+    "deploymentId": "dpl_EmVc3hzUgQNQPWFzZLNoNeTLz8o9",
+    "immutableUrl": "https://29-10-2026temp-album-c7vywzbbw-mash-s-projects2.vercel.app",
+    "sourceCommit": "3c229411d0bdcb992c4b0c61c1ce6351eacb8387",
+    "applicationVersion": "86",
     "state": "READY",
-    "readyAt": "2026-12-24T08:38:20.302Z",
-    "previewDeploymentId": "dpl_xMUraXf64Rz1Yex9uXcc4YC7zn7V",
+    "readyAt": "2026-12-24T10:21:31.828Z",
+    "previewDeploymentId": "dpl_FRzPaevdz4rF1DcZX8WCaRwYUmYF",
     "sourceFilesVerified": 64,
     "deployedFilesVerified": 65,
     "publicFilesVerified": [
-      "app.js",
       "index.html",
+      "app.js",
       "reporter-layout.js"
     ],
-    "verification": "175 offline Ghroob raster checks; browser automation unavailable due sandbox startup failure"
+    "verification": "15 tests and 245 offline Ghroob raster checks, both edges verified for 35 lines. Browser preview unavailable. Preview and production files match, public HTTP 200."
   },
   "rollback": {
-    "deploymentId": "dpl_877ravCT2Dk1Xj1NManzGgSvN7v9",
-    "immutableUrl": "https://29-10-2026temp-album-k2ymzu6z1-mash-s-projects2.vercel.app",
-    "sourceCommit": "c98930c869b2a1f3bafaaef68e0519f9f23248d4",
-    "applicationVersion": "84",
+    "deploymentId": "dpl_6AdL4TtNeTCDgzniQvD333MBe1Ey",
+    "immutableUrl": "https://29-10-2026temp-album-qxthjtkh6-mash-s-projects2.vercel.app",
+    "sourceCommit": "e5607a10cd382707da45b8e3f85f8740ad9e712a",
+    "applicationVersion": "85",
     "state": "READY",
-    "readyAt": "2026-12-11T07:53:50.756Z",
-    "previewDeploymentId": "dpl_6sNqa8zGGerLPerVAWeAYC27G33W",
-    "sourceFilesVerified": 63,
-    "deployedFilesVerified": 64,
+    "readyAt": "2026-12-24T08:46:00.906Z",
+    "previewDeploymentId": "dpl_GAZ17yqbPTB1hAQqpaN6V38qqq34",
+    "sourceFilesVerified": 64,
+    "deployedFilesVerified": 65,
     "publicFilesVerified": [
-      "app.js",
       "index.html",
-      "tender.js"
+      "app.js",
+      "reporter-layout.js"
     ],
-    "backupDirectory": "release-backups/2026-12-24_11-25-04-170-pre-reporter-text",
+    "verification": "Vercel redeploy of reporter v85. 14 layout and kashida tests passed, preview and production sources match, public HTTP 200 and file contents verified.",
+    "backupDirectory": "release-backups/2026-12-24_11-49-50-632-pre-reporter-right",
     "archive": "previous-vercel-production-exact.zip",
-    "filesVerified": 63
+    "filesVerified": 64
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_817dhz3unuEK9KtQABUf5GKJ8QkL",
+      "immutableUrl": "https://29-10-2026temp-album-bx9egbs6f-mash-s-projects2.vercel.app",
+      "sourceCommit": "e697428cb6c604e2a6b2650b72f66185cdfb085d",
+      "applicationVersion": "85",
+      "state": "READY",
+      "readyAt": "2026-12-24T08:38:20.302Z",
+      "previewDeploymentId": "dpl_xMUraXf64Rz1Yex9uXcc4YC7zn7V",
+      "sourceFilesVerified": 64,
+      "deployedFilesVerified": 65,
+      "publicFilesVerified": [
+        "app.js",
+        "index.html",
+        "reporter-layout.js"
+      ],
+      "verification": "175 offline Ghroob raster checks; browser automation unavailable due sandbox startup failure",
+      "backupDirectory": "release-backups/2026-12-24_11-44-58-227-pre-vercel-redeploy",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 64
+    },
+    {
+      "deploymentId": "dpl_877ravCT2Dk1Xj1NManzGgSvN7v9",
+      "immutableUrl": "https://29-10-2026temp-album-k2ymzu6z1-mash-s-projects2.vercel.app",
+      "sourceCommit": "c98930c869b2a1f3bafaaef68e0519f9f23248d4",
+      "applicationVersion": "84",
+      "state": "READY",
+      "readyAt": "2026-12-11T07:53:50.756Z",
+      "previewDeploymentId": "dpl_6sNqa8zGGerLPerVAWeAYC27G33W",
+      "sourceFilesVerified": 63,
+      "deployedFilesVerified": 64,
+      "publicFilesVerified": [
+        "app.js",
+        "index.html",
+        "tender.js"
+      ],
+      "backupDirectory": "release-backups/2026-12-24_11-25-04-170-pre-reporter-text",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 63
+    },
     {
       "deploymentId": "dpl_6gWtfaPNAWaxvRktcH9FEKznzhne",
       "immutableUrl": "https://29-10-2026temp-album-fqzo13qub-mash-s-projects2.vercel.app",

@@ -121,6 +121,7 @@ const REPORTER_DEFAULTS = {
   reporterKashidaSeed: 0,
   reporterFont: 86,
   reporterLineHeight: 1.28,
+  reporterRightMargin: 150,
   reporterY: 895
 };
 
@@ -484,13 +485,15 @@ function kashidaSlots(line) {
   return slots;
 }
 
-function wordKashidaSlots(line, position = 100) {
+function wordKashidaSlots(line, position = 100, allowAlternatives = false) {
   const slots = [];
+  const alternatives = [];
   // Keep vowel marks with their letters and never stretch across a non-joining pair.
   const words = line.matchAll(/[\u0621-\u063A\u0641-\u064A\u0671][\u0621-\u063A\u0641-\u065F\u0670\u0671]*/gu);
   for (const word of words) {
     const unmarked = word[0].normalize('NFC').replace(/[\u064B-\u065F\u0670]/gu, '');
     if (/^[وف]?[إا]لى$/u.test(unmarked)) continue;
+    if (allowAlternatives && /^[وف]?(?:إلا|الا|كلام)$/u.test(unmarked)) continue;
     const letters = [...word[0].matchAll(/[\u0621-\u063A\u0641-\u064A\u0671]/gu)];
     if (letters.length < 2) continue;
     const preferred = 1 + (letters.length - 2) * Math.max(0, Math.min(100, position)) / 100;
@@ -500,13 +503,16 @@ function wordKashidaSlots(line, position = 100) {
       const next = letters[index];
       if (!stretchable.test(previous[0]) || next[0] === 'ء') continue;
       if (previous[0] === 'ل' && lamAlef.test(next[0])) continue;
-      if (position >= 100 && index !== letters.length - 1) continue;
+      if (!allowAlternatives && position >= 100 && index !== letters.length - 1) continue;
       candidates.push({ offset: word.index + next.index, distance: Math.abs(index - preferred) });
     }
     candidates.sort((a, b) => a.distance - b.distance);
     if (candidates.length) slots.push(candidates[0].offset);
+    if (allowAlternatives) candidates.slice(1).forEach(({offset}, rank) => {
+      (alternatives[rank] ??= []).push(offset);
+    });
   }
-  return slots;
+  return allowAlternatives ? slots.concat(...alternatives) : slots;
 }
 
 function justifyArabicLine(target, line, maxWidth, enabled, position, concentration, seed = 0, wordPosition = null, limits = null) {
@@ -994,28 +1000,69 @@ function reporterTextLayout(target, slide) {
 }
 
 function reporterLineOutput(target, line, layout, slide, index) {
+  if (slide.reporterJustify === false || slide.reporterAutoKashida === false) return line;
+  const em = layout.fontSize, width = layout.box.width;
+  const gaps = line.split(' ').length - 1;
   const position = Number(slide.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition);
-  const baseWidth = target.measureText(line).width;
-  const naturalBlockWidth = Math.max(...layout.widths);
-  const targetWidth = Math.min(layout.box.width, naturalBlockWidth, baseWidth * 1.14);
-  const maxPerSlot = Math.max(1, Math.floor(layout.fontSize * .65 / Math.max(1, target.measureText('ـ').width)));
-  return justifyArabicLine(target, line, targetWidth, slide.reporterJustify !== false, position,
-    Number(slide.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration),
-    (Number(slide.reporterKashidaSeed) || 0) + index,
-    slide.reporterAutoKashida !== false ? position : null, { maxPerSlot });
+  const slots = wordKashidaSlots(line, position, true);
+  if (!slots.length) return line;
+  const unit = Math.max(1, target.measureText('ـ').width);
+  const slack = width - target.measureText(line).width;
+  // Share extra width between joins and spaces. Use secondary joins on sparse
+  // lines before allowing any one word to take a disproportionate extension.
+  const spaceBudget = Math.min(gaps * em * 1.5, slack * (slack > em * 5 ? .18 : .12));
+  const wanted = Math.floor((slack - spaceBudget) / unit);
+  if (wanted < 1) return line;
+  const limit = Math.floor(em * (slots.length >= 3 && gaps ? 2.8 : 1.15) / unit);
+  const perSlot = Math.min(limit, Math.max(Math.floor(em * .65 / unit), Math.ceil(wanted / slots.length)));
+  if (!perSlot) return line;
+  const concentration = Number(slide.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration);
+  const active = Math.min(slots.length, Math.max(1, Math.ceil(wanted / perSlot),
+    Math.round(slots.length * (1 - concentration * .0085))));
+  const seed = Math.abs(Number(slide.reporterKashidaSeed) || 0);
+  const rotation = seed ? (seed + index) % slots.length : 0;
+  const ordered = [...slots.slice(rotation), ...slots.slice(0, rotation)].slice(0, active);
+  for (let total = Math.min(wanted, perSlot * active); total > 0; total--) {
+    const counts = new Map(ordered.map((offset, i) => [offset, Math.floor(total / active) + (i < total % active ? 1 : 0)]));
+    let output = '';
+    for (let i = 0; i < line.length; i++) output += line[i] + 'ـ'.repeat(counts.get(i + 1) || 0);
+    const m = target.measureText(output);
+    if (Math.max(m.width, reporterInkWidth(m)) <= width) return output;
+  }
+  return line;
+}
+
+function reporterInkWidth(metrics) {
+  return metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight || metrics.width;
 }
 
 function drawReporterTitle(target, slide) {
   target.save();
   target.direction = 'rtl';
-  target.textAlign = 'center';
+  target.textAlign = 'right';
   target.textBaseline = 'alphabetic';
   target.fillStyle = '#fff';
+  if ('wordSpacing' in target) target.wordSpacing = '0px';
   const layout = reporterTextLayout(target, slide);
-  target.font = `${layout.fontSize}px GhroobBoldRound, Tahoma, sans-serif`;
+  const margin = Number(slide.reporterRightMargin ?? REPORTER_DEFAULTS.reporterRightMargin);
+  const right = MODE_CONFIGS.reporter.width - Math.min(225, Math.max(75, margin));
   layout.lines.forEach((line, index) => {
-    const output = reporterLineOutput(target, line, layout, slide, index);
-    target.fillText(output, 540, layout.startY + index * layout.advance);
+    if ('wordSpacing' in target) target.wordSpacing = '0px';
+    let output = reporterLineOutput(target, line, layout, slide, index);
+    const gaps = output.split(' ').length - 1;
+    if (slide.reporterJustify !== false && gaps) {
+      const extra = Math.max(0, layout.box.width - reporterInkWidth(target.measureText(output))) / gaps;
+      if ('wordSpacing' in target) {
+        target.wordSpacing = `${extra}px`;
+      } else {
+        // Older canvas engines: keep RTL shaping intact with measured spaces.
+        const thin = Math.max(1, target.measureText('\u200a').width);
+        output = output.replace(/ /g, ' ' + '\u200a'.repeat(Math.floor(extra / thin)));
+      }
+    }
+    // Anchor the visible edge after shaping, independent of word length or kashida.
+    const bearing = target.measureText(output).actualBoundingBoxRight || 0;
+    target.fillText(output, right - bearing, layout.startY + index * layout.advance);
   });
   target.restore();
 }
@@ -1495,6 +1542,7 @@ function updateOutputs() {
   $('reporterFontOut').value = quoteSlide?.reporterFont ?? REPORTER_DEFAULTS.reporterFont;
   $('reporterLineHeightOut').value = Number(quoteSlide?.reporterLineHeight ?? REPORTER_DEFAULTS.reporterLineHeight).toFixed(2);
   $('reporterYOut').value = quoteSlide?.reporterY ?? REPORTER_DEFAULTS.reporterY;
+  $('reporterRightMarginOut').value = quoteSlide?.reporterRightMargin ?? REPORTER_DEFAULTS.reporterRightMargin;
   $('reporterConcentrationOut').value = `${quoteSlide?.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration}%`;
   $('reporterPositionOut').value = `${quoteSlide?.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition}%`;
 }
@@ -1516,7 +1564,7 @@ function syncReporterInputs(slide = current()) {
   $('reporterManualLines').checked = source.reporterManualLines ?? REPORTER_DEFAULTS.reporterManualLines;
   $('reporterLineCount').value = Number(source.reporterLineCount) === 4 ? '4' : '3';
   $('reporterJustify').checked = source.reporterJustify ?? REPORTER_DEFAULTS.reporterJustify;
-  ['reporterFont','reporterLineHeight','reporterY','reporterConcentration','reporterPosition'].forEach((id) => {
+  ['reporterFont','reporterLineHeight','reporterRightMargin','reporterY','reporterConcentration','reporterPosition'].forEach((id) => {
     $(id).value = source[id] ?? REPORTER_DEFAULTS[id];
   });
 }
@@ -1538,7 +1586,7 @@ function syncControls() {
   $('exportOne').textContent = flagsMode ? '↓ تحميل الصورة كاملة PNG' : '↓ تصدير الصورة';
   $('dropZone').classList.toggle('transparent-background', flagsMode && flagState.background === 'transparent');
   ['quoteText','personName','jobTitle','quoteFont','quoteLineHeight','quoteY','nameFont','jobFont','nameY','quoteKashida','quoteConcentration','quotePosition','quoteReshuffle','quoteInsertKashida'].forEach((id) => $(id).disabled = !hasSlide && !quoteMode);
-  ['reporterTitle','reporterLineCount','reporterRedistributeLines','reporterManualLines','reporterJustify','reporterFont','reporterLineHeight','reporterY','reporterInsertKashida','reporterRedistributeKashida','reporterConcentration','reporterPosition'].forEach((id) => $(id).disabled = !hasSlide);
+  ['reporterTitle','reporterLineCount','reporterRedistributeLines','reporterManualLines','reporterJustify','reporterFont','reporterLineHeight','reporterRightMargin','reporterResetMargin','reporterY','reporterInsertKashida','reporterRedistributeKashida','reporterConcentration','reporterPosition'].forEach((id) => $(id).disabled = !hasSlide);
   if (isAlbumMode()) {
     $('shade').value = currentModeShade();
     $('blueShade').value = currentModeBlueShade();
@@ -2234,7 +2282,13 @@ $('resetFlags').addEventListener('click', () => {
 bindRange('zoom', 'zoom', true); bindRange('panX', 'panX', true); bindRange('panY', 'panY', true); bindShadeRange(); bindBlueShadeRange();
 bindRange('concentration', 'concentration'); bindRange('position', 'position'); bindRange('fontSize', 'fontSize'); bindRange('lineHeight', 'lineHeight'); bindRange('textWidth', 'textWidth'); bindRange('textX', 'textX'); bindRange('textY', 'textY');
 ['quoteFont','quoteLineHeight','quoteY','nameFont','jobFont','nameY','quoteConcentration','quotePosition'].forEach(bindQuoteRange);
-['reporterFont','reporterLineHeight','reporterY','reporterConcentration','reporterPosition'].forEach(bindReporterRange);
+['reporterFont','reporterLineHeight','reporterRightMargin','reporterY','reporterConcentration','reporterPosition'].forEach(bindReporterRange);
+$('reporterResetMargin').addEventListener('click', () => {
+  if (currentMode !== 'reporter' || !current()) return;
+  current().reporterRightMargin = REPORTER_DEFAULTS.reporterRightMargin;
+  $('reporterRightMargin').value = REPORTER_DEFAULTS.reporterRightMargin;
+  scheduleRender();
+});
 $('title').addEventListener('input', (event) => {
   const input = event.target;
   const original = input.value;
