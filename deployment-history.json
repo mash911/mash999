@@ -5,6 +5,23 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
+    "deploymentId": "dpl_817dhz3unuEK9KtQABUf5GKJ8QkL",
+    "immutableUrl": "https://29-10-2026temp-album-bx9egbs6f-mash-s-projects2.vercel.app",
+    "sourceCommit": "e697428cb6c604e2a6b2650b72f66185cdfb085d",
+    "applicationVersion": "85",
+    "state": "READY",
+    "readyAt": "2026-12-24T08:38:20.302Z",
+    "previewDeploymentId": "dpl_xMUraXf64Rz1Yex9uXcc4YC7zn7V",
+    "sourceFilesVerified": 64,
+    "deployedFilesVerified": 65,
+    "publicFilesVerified": [
+      "app.js",
+      "index.html",
+      "reporter-layout.js"
+    ],
+    "verification": "175 offline Ghroob raster checks; browser automation unavailable due sandbox startup failure"
+  },
+  "rollback": {
     "deploymentId": "dpl_877ravCT2Dk1Xj1NManzGgSvN7v9",
     "immutableUrl": "https://29-10-2026temp-album-k2ymzu6z1-mash-s-projects2.vercel.app",
     "sourceCommit": "c98930c869b2a1f3bafaaef68e0519f9f23248d4",
@@ -18,28 +35,31 @@
       "app.js",
       "index.html",
       "tender.js"
-    ]
-  },
-  "rollback": {
-    "deploymentId": "dpl_6gWtfaPNAWaxvRktcH9FEKznzhne",
-    "immutableUrl": "https://29-10-2026temp-album-fqzo13qub-mash-s-projects2.vercel.app",
-    "sourceCommit": "6e8ce1be1a115b8f5c6042fa5bf8a4c058a7a6f3",
-    "applicationVersion": "83",
-    "state": "READY",
-    "readyAt": "2026-12-11T07:18:52.298Z",
-    "previewDeploymentId": "dpl_BFcMSWjynfJBziBwHoNzG4dUFu96",
-    "sourceFilesVerified": 58,
-    "deployedFilesVerified": 59,
-    "publicFilesVerified": [
-      "app.js",
-      "index.html"
     ],
-    "backupDirectory": "release-backups/2026-12-11_10-36-02-533-pre-tender",
+    "backupDirectory": "release-backups/2026-12-24_11-25-04-170-pre-reporter-text",
     "archive": "previous-vercel-production-exact.zip",
-    "filesVerified": 58
+    "filesVerified": 63
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_6gWtfaPNAWaxvRktcH9FEKznzhne",
+      "immutableUrl": "https://29-10-2026temp-album-fqzo13qub-mash-s-projects2.vercel.app",
+      "sourceCommit": "6e8ce1be1a115b8f5c6042fa5bf8a4c058a7a6f3",
+      "applicationVersion": "83",
+      "state": "READY",
+      "readyAt": "2026-12-11T07:18:52.298Z",
+      "previewDeploymentId": "dpl_BFcMSWjynfJBziBwHoNzG4dUFu96",
+      "sourceFilesVerified": 58,
+      "deployedFilesVerified": 59,
+      "publicFilesVerified": [
+        "app.js",
+        "index.html"
+      ],
+      "backupDirectory": "release-backups/2026-12-11_10-36-02-533-pre-tender",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 58
+    },
     {
       "deploymentId": "dpl_HDBs8Nx3z2qrNoWXBgqqU1JyJHrp",
       "immutableUrl": "https://29-10-2026temp-album-etjaiuflf-mash-s-projects2.vercel.app",

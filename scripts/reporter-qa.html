@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reporter text verification</title><style>body{font-family:Arial}iframe{width:1px;height:1px;position:absolute;left:-10px;opacity:0}canvas{width:360px;height:450px;background:#254575;margin:10px}</style></head><body><h1>Reporter text verification</h1><pre id="results">Running…</pre><div id="examples"></div><iframe id="app" src="../"></iframe><script>
+document.getElementById('app').addEventListener('load',async()=>{
+ const results=document.getElementById('results'),win=document.getElementById('app').contentWindow;let checks=0;const messages=[];
+ const assert=(ok,message)=>{if(!ok)throw new Error(message);checks++;};
+ const clean=text=>text.replace(/ـ/g,'').replace(/\s+/gu,' ').trim();
+ try{
+   await win.document.fonts.load('86px GhroobBoldRound');
+   win.switchMode('reporter');
+   const titles=['بدأ اجتماع رجال الأعمال السوري التركي في دمشق','بالشمال السوري إلى حي التضامن والحجر الأسود بدمشق','الرئيس يجتمع مع وفد من رجال الأعمال السوريين والأتراك لبحث فرص التعاون الاقتصادي والاستثمار وإعادة الإعمار وتطوير المشاريع المشتركة في العاصمة دمشق','لا إلا إلى كلام اجتماع التعاون وإقامة العلاقات','بدأ اجتماع\nرجال الأعمال\nالسوري التركي\nفي دمشق'];
+   for(const count of [3,4])for(const text of titles){
+     const slide={reporterTitle:text,reporterLineCount:count,reporterManualLines:text.includes('\n'),reporterAutoKashida:true,reporterFont:86,reporterLineHeight:1.28,reporterY:895,reporterJustify:true,reporterConcentration:100,reporterPosition:100};
+     const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext('2d');ctx.direction='rtl';ctx.textAlign='center';
+     const layout=win.reporterTextLayout(ctx,slide);
+     assert(layout.lines.length===count,'Wrong line count');assert(clean(layout.lines.join(' '))===clean(text),'Headline lost or reordered words');
+     assert(layout.startY-layout.ascent>=800-.01,'Text overlaps badge');assert(layout.startY+(count-1)*layout.advance+layout.descent<=1155+.01,'Text overlaps footer');
+     for(let i=0;i<layout.lines.length;i++){
+       const line=layout.lines[i],output=win.reporterLineOutput(ctx,line,layout,slide,i);
+       assert(clean(output)===clean(line),'Kashida changed a word');assert(ctx.measureText(output).width<=780.01,'Text exceeds width');
+       const maxLength=Math.max(0,...[...output.matchAll(/ـ+/gu)].map(m=>m[0].length));
+       assert(maxLength*ctx.measureText('ـ').width<=layout.fontSize*.65+1,'Runaway kashida');
+     }
+     win.drawReporterTitle(ctx,slide);
+     const pixels=ctx.getImageData(0,0,1080,1350).data;let top=1350,bottom=-1,left=1080,right=-1;
+     for(let y=0;y<1350;y++)for(let x=0;x<1080;x++)if(pixels[(y*1080+x)*4+3]>16){top=Math.min(top,y);bottom=Math.max(bottom,y);left=Math.min(left,x);right=Math.max(right,x);}
+     assert(top>=798&&bottom<=1157,'Actual glyphs outside vertical safe area');assert(left>=140&&right<=940,'Actual glyphs outside horizontal safe area');
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const data=new DataView(await blob.arrayBuffer());assert(data.getUint32(16)===1080&&data.getUint32(20)===1350,'Wrong PNG size');
+     messages.push(`${count} lines / font ${layout.fontSize}px / ink ${left},${top}–${right},${bottom}: ${clean(text)}`);
+     if(text===titles[0])document.getElementById('examples').append(canvas);
+   }
+   results.textContent=`PASS: ${checks} checks with the real Ghroob font\n${messages.join('\n')}`;
+ }catch(error){results.textContent='FAIL: '+error.stack;}
+});
+</script></body></html>

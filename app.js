@@ -112,7 +112,8 @@ const REPORTER_DEFAULTS = {
   reporterTitle: `بدأ اجتماع طاولة مستديرة
 بين وزارة الماليــــــة
 والوفد الاقتصادي الأمريكي`,
-  reporterManualLines: true,
+  reporterManualLines: false,
+  reporterLineCount: 3,
   reporterJustify: true,
   reporterAutoKashida: true,
   reporterConcentration: 35,
@@ -508,7 +509,7 @@ function wordKashidaSlots(line, position = 100) {
   return slots;
 }
 
-function justifyArabicLine(target, line, maxWidth, enabled, position, concentration, seed = 0, wordPosition = null) {
+function justifyArabicLine(target, line, maxWidth, enabled, position, concentration, seed = 0, wordPosition = null, limits = null) {
   if (!enabled || target.measureText(line).width >= maxWidth * .985) return line;
   const slots = wordPosition === null ? kashidaSlots(line) : wordKashidaSlots(line, wordPosition);
   if (!slots.length) return line;
@@ -532,7 +533,9 @@ function justifyArabicLine(target, line, maxWidth, enabled, position, concentrat
 
   let output = line;
   for (let addition = 0; addition < 120; addition++) {
-    const slot = activeSlots[addition % activeSlots.length];
+    const available = limits ? activeSlots.filter(slot => counts.get(slot) < limits.maxPerSlot) : activeSlots;
+    if (!available.length) break;
+    const slot = available[addition % available.length];
     counts.set(slot, counts.get(slot) + 1);
     const candidate = buildLine();
     if (target.measureText(candidate).width > maxWidth) {
@@ -978,21 +981,28 @@ function drawQuoteMode(target, slide) {
 }
 
 function reporterTextLayout(target, slide) {
-  const maxWidth = 780;
   const source = (slide.reporterAutoKashida !== false
     ? (slide.reporterTitle || '').replace(/ـ/g, '')
     : (slide.reporterTitle || '')).trim();
-  const manual = slide.reporterManualLines !== false;
-  const fontSize = Number(slide.reporterFont) || REPORTER_DEFAULTS.reporterFont;
-  target.font = `${fontSize}px GhroobBoldRound, Tahoma, sans-serif`;
-  const writtenLines = source.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const writtenBlockFits = manual
-    && writtenLines.length === 3
-    && writtenLines.every((line) => target.measureText(line).width <= maxWidth);
-  const lines = writtenBlockFits
-    ? writtenLines
-    : balanceWords(target, source, 3, maxWidth) || wrapParagraph(target, source.replace(/\r?\n/g, ' '), maxWidth);
-  return { lines: lines.slice(0, 3), fontSize };
+  return ReporterLayout.fit(target, source, {
+    lineCount: slide.reporterLineCount ?? REPORTER_DEFAULTS.reporterLineCount,
+    manual: slide.reporterManualLines === true,
+    fontSize: slide.reporterFont ?? REPORTER_DEFAULTS.reporterFont,
+    lineHeight: slide.reporterLineHeight ?? REPORTER_DEFAULTS.reporterLineHeight,
+    y: slide.reporterY ?? REPORTER_DEFAULTS.reporterY
+  });
+}
+
+function reporterLineOutput(target, line, layout, slide, index) {
+  const position = Number(slide.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition);
+  const baseWidth = target.measureText(line).width;
+  const naturalBlockWidth = Math.max(...layout.widths);
+  const targetWidth = Math.min(layout.box.width, naturalBlockWidth, baseWidth * 1.14);
+  const maxPerSlot = Math.max(1, Math.floor(layout.fontSize * .65 / Math.max(1, target.measureText('ـ').width)));
+  return justifyArabicLine(target, line, targetWidth, slide.reporterJustify !== false, position,
+    Number(slide.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration),
+    (Number(slide.reporterKashidaSeed) || 0) + index,
+    slide.reporterAutoKashida !== false ? position : null, { maxPerSlot });
 }
 
 function drawReporterTitle(target, slide) {
@@ -1002,16 +1012,10 @@ function drawReporterTitle(target, slide) {
   target.textBaseline = 'alphabetic';
   target.fillStyle = '#fff';
   const layout = reporterTextLayout(target, slide);
-  const advance = layout.fontSize * (Number(slide.reporterLineHeight) || REPORTER_DEFAULTS.reporterLineHeight);
-  const startY = Number(slide.reporterY) || REPORTER_DEFAULTS.reporterY;
-  const position = Number(slide.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition);
-  const concentration = Number(slide.reporterConcentration ?? REPORTER_DEFAULTS.reporterConcentration);
-  const seed = Number(slide.reporterKashidaSeed) || 0;
   target.font = `${layout.fontSize}px GhroobBoldRound, Tahoma, sans-serif`;
   layout.lines.forEach((line, index) => {
-    const output = justifyArabicLine(target, line, 780, slide.reporterJustify !== false, position, concentration, seed + index,
-      slide.reporterAutoKashida !== false ? position : null);
-    target.fillText(output, 540, startY + index * advance, 790);
+    const output = reporterLineOutput(target, line, layout, slide, index);
+    target.fillText(output, 540, layout.startY + index * layout.advance);
   });
   target.restore();
 }
@@ -1510,6 +1514,7 @@ function syncReporterInputs(slide = current()) {
   const source = slide || REPORTER_DEFAULTS;
   $('reporterTitle').value = source.reporterTitle || '';
   $('reporterManualLines').checked = source.reporterManualLines ?? REPORTER_DEFAULTS.reporterManualLines;
+  $('reporterLineCount').value = Number(source.reporterLineCount) === 4 ? '4' : '3';
   $('reporterJustify').checked = source.reporterJustify ?? REPORTER_DEFAULTS.reporterJustify;
   ['reporterFont','reporterLineHeight','reporterY','reporterConcentration','reporterPosition'].forEach((id) => {
     $(id).value = source[id] ?? REPORTER_DEFAULTS[id];
@@ -1533,7 +1538,7 @@ function syncControls() {
   $('exportOne').textContent = flagsMode ? '↓ تحميل الصورة كاملة PNG' : '↓ تصدير الصورة';
   $('dropZone').classList.toggle('transparent-background', flagsMode && flagState.background === 'transparent');
   ['quoteText','personName','jobTitle','quoteFont','quoteLineHeight','quoteY','nameFont','jobFont','nameY','quoteKashida','quoteConcentration','quotePosition','quoteReshuffle','quoteInsertKashida'].forEach((id) => $(id).disabled = !hasSlide && !quoteMode);
-  ['reporterTitle','reporterManualLines','reporterJustify','reporterFont','reporterLineHeight','reporterY','reporterInsertKashida','reporterRedistributeKashida','reporterConcentration','reporterPosition'].forEach((id) => $(id).disabled = !hasSlide);
+  ['reporterTitle','reporterLineCount','reporterRedistributeLines','reporterManualLines','reporterJustify','reporterFont','reporterLineHeight','reporterY','reporterInsertKashida','reporterRedistributeKashida','reporterConcentration','reporterPosition'].forEach((id) => $(id).disabled = !hasSlide);
   if (isAlbumMode()) {
     $('shade').value = currentModeShade();
     $('blueShade').value = currentModeBlueShade();
@@ -2298,6 +2303,23 @@ $('reporterManualLines').addEventListener('change', (event) => {
   if (currentMode !== 'reporter' || !current()) return;
   current().reporterManualLines = event.target.checked;
   scheduleRender();
+});
+$('reporterLineCount').addEventListener('change', (event) => {
+  if (currentMode !== 'reporter' || !current()) return;
+  current().reporterLineCount = Number(event.target.value) === 4 ? 4 : 3;
+  current().reporterManualLines = false;
+  syncReporterInputs(current());
+  scheduleRender();
+});
+$('reporterRedistributeLines').addEventListener('click', () => {
+  if (currentMode !== 'reporter' || !current()) return;
+  const slide = current();
+  slide.reporterTitle = (slide.reporterTitle || '').replace(/ـ/g, '');
+  slide.reporterManualLines = false;
+  slide.reporterAutoKashida = true;
+  syncReporterInputs(slide);
+  scheduleRender();
+  showToast(`تم توزيع العنوان على ${Number(slide.reporterLineCount) === 4 ? 4 : 3} سطور`);
 });
 $('reporterJustify').addEventListener('change', (event) => {
   if (currentMode !== 'reporter' || !current()) return;
