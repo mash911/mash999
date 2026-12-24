@@ -15,11 +15,17 @@ function check(text, count, options={}) {
   assert.equal(normalize(result.lines.join(' ')),normalize(text));
   assert.equal(result.lines.length,Math.min(count,text.trim().split(/\s+/u).length));
   assert.ok(Math.max(...result.widths)<=layout.BOX.width+1e-6);
-  assert.ok(result.startY-result.ascent>=layout.BOX.top-1e-6);
-  assert.ok(result.startY+(result.lines.length-1)*result.advance+result.descent<=layout.BOX.bottom+1e-6);
+  assert.ok(result.startY-result.ascent>=result.box.top-1e-6);
+  assert.ok(result.startY+(result.lines.length-1)*result.advance+result.descent<=result.box.bottom+1e-6);
   return result;
 }
 test('keeps the screenshot title complete in both 3 and 4 lines',()=>{check(title,3);check(title,4);});
+test('keeps the three-row reference centered above the footer',()=>{
+  const result=check(title+' '+title,3);
+  const middle=result.startY-result.ascent+result.blockHeight/2;
+  assert.ok(Math.abs(middle-972.5)<.01);
+  assert.deepEqual(result.box,{x:150,width:780,top:837,bottom:1108});
+});
 test('shrinks actual font size for a long headline instead of slicing off words',()=>{const result=check('الرئيس يجتمع مع وفد من رجال الأعمال السوريين والأتراك لبحث فرص التعاون الاقتصادي والاستثمار وإعادة الإعمار وتطوير المشاريع المشتركة في العاصمة دمشق',3);assert.ok(result.fontSize<86);});
 test('honors manual 4-line breaks while fitting all text inside the branding area',()=>{const text='بدأ اجتماع\nرجال الأعمال\nالسوري التركي\nفي دمشق';assert.deepEqual(check(text,4,{manual:true,fontSize:105,lineHeight:1.6,y:1080}).lines,text.split('\n'));});
 test('changing 3 manual lines to 4 redistributes all words',()=>{check('بدأ اجتماع رجال\nالأعمال السوري\nالتركي في دمشق',4,{manual:true});});

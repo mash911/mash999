@@ -1,6 +1,9 @@
 /* Measure and fit complete reporter headlines inside the space between branding. */
 const ReporterLayout = (() => {
-  const BOX = { x: 150, width: 780, top: 800, bottom: 1155 };
+  // The three-row reference spans y=837..1107 at 1080 × 1350.
+  // Allow one more line around the same midpoint when four rows are selected.
+  const BOX = { x: 150, width: 780, top: 837, bottom: 1108 };
+  const FOUR_ROWS = { ...BOX, top: 800, bottom: 1145 };
   const FAMILY = 'GhroobBoldRound, Tahoma, sans-serif';
   const trailingConnectors = new Set(['في','من','إلى','الى','على','عن','مع','بين','أو','و','ثم','أن','إن']);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -34,9 +37,10 @@ const ReporterLayout = (() => {
     const count = Math.min(Number(options.lineCount) === 4 ? 4 : 3, words.length);
     const written = source.split(/\r?\n/).map(line => line.trim().replace(/\s+/gu, ' ')).filter(Boolean);
     const manual = options.manual === true && written.length === count;
-    const lineHeight = clamp(Number(options.lineHeight) || 1.28, 1.05, 1.6);
+    const lineHeight = clamp(Number(options.lineHeight) || 1.4, 1.05, 1.6);
     const wantedFont = clamp(Number(options.fontSize) || 86, 8, 105);
-    const height = BOX.bottom - BOX.top;
+    const box = count === 4 ? FOUR_ROWS : BOX;
+    const height = box.bottom - box.top;
 
     function candidate(fontSize, unconstrained = false) {
       target.font = `${fontSize}px ${FAMILY}`;
@@ -47,10 +51,13 @@ const ReporterLayout = (() => {
       const widths = lines.map(measure), metrics = lines.map(line => target.measureText(line));
       const ascent = Math.max(fontSize * .72, ...metrics.map(m => m.actualBoundingBoxAscent || 0));
       const descent = Math.max(fontSize * .22, ...metrics.map(m => m.actualBoundingBoxDescent || 0));
-      // Extra leading prevents Arabic dots/descenders touching adjacent lines.
-      const advance = Math.max(fontSize * lineHeight, ascent + descent + fontSize * .08);
+      // Use the actual neighboring rows for clearance. The highest and lowest
+      // marks in a headline need not be stacked directly above one another.
+      const clearance = metrics.slice(1).map((m, i) =>
+        (metrics[i].actualBoundingBoxDescent ?? descent) + (m.actualBoundingBoxAscent ?? ascent) + fontSize * .03);
+      const advance = Math.max(fontSize * lineHeight, ...clearance);
       const blockHeight = ascent + descent + (lines.length - 1) * advance;
-      return { lines, widths, fontSize, advance, ascent, descent, blockHeight, box: BOX };
+      return { lines, widths, fontSize, advance, ascent, descent, blockHeight, box };
     }
 
     let result;
@@ -66,9 +73,12 @@ const ReporterLayout = (() => {
       const ratio = Math.min(1, BOX.width / Math.max(...base.widths), height / base.blockHeight);
       result = candidate(8 * ratio, true);
     }
-    const earliest = BOX.top + result.ascent;
-    const latest = BOX.bottom - result.descent - (result.lines.length - 1) * result.advance;
-    result.startY = clamp(Number(options.y) || 895, earliest, Math.max(earliest, latest));
+    const earliest = box.top + result.ascent;
+    const latest = box.bottom - result.descent - (result.lines.length - 1) * result.advance;
+    result.startY = clamp((earliest + latest) / 2 + (Number(options.y) || 895) - 895, earliest, Math.max(earliest, latest));
+    // Near-full, balanced lines should retain their natural silhouette. Short
+    // headlines still use the full measure, including the final row.
+    result.natural = result.widths.every(w => w >= box.width * .93);
     target.font = `${result.fontSize}px ${FAMILY}`;
     return result;
   }

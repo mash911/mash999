@@ -120,7 +120,7 @@ const REPORTER_DEFAULTS = {
   reporterPosition: 100,
   reporterKashidaSeed: 0,
   reporterFont: 86,
-  reporterLineHeight: 1.28,
+  reporterLineHeight: 1.4,
   reporterRightMargin: 150,
   reporterY: 895
 };
@@ -211,7 +211,7 @@ const MODE_CONFIGS = {
     reference: 'assets/reporter-reference.png',
     defaults: {
       title: '', manualLines: true, lineCount: 3, justify: false, concentration: 35, position: 80,
-      fontSize: 86, lineHeight: 1.28, textWidth: 780, textX: 540, textY: 895, guides: false
+      fontSize: 86, lineHeight: 1.4, textWidth: 780, textX: 540, textY: 895, guides: false
     }
   },
   flags: {
@@ -1000,7 +1000,7 @@ function reporterTextLayout(target, slide) {
 }
 
 function reporterLineOutput(target, line, layout, slide, index) {
-  if (slide.reporterJustify === false || slide.reporterAutoKashida === false) return line;
+  if (layout.natural || slide.reporterJustify === false || slide.reporterAutoKashida === false) return line;
   const em = layout.fontSize, width = layout.box.width;
   const gaps = line.split(' ').length - 1;
   const position = Number(slide.reporterPosition ?? REPORTER_DEFAULTS.reporterPosition);
@@ -1046,12 +1046,14 @@ function drawReporterTitle(target, slide) {
   const layout = reporterTextLayout(target, slide);
   const margin = Number(slide.reporterRightMargin ?? REPORTER_DEFAULTS.reporterRightMargin);
   const right = MODE_CONFIGS.reporter.width - Math.min(225, Math.max(75, margin));
+  const natural = layout.natural && slide.reporterJustify !== false;
   layout.lines.forEach((line, index) => {
     if ('wordSpacing' in target) target.wordSpacing = '0px';
     let output = reporterLineOutput(target, line, layout, slide, index);
     const gaps = output.split(' ').length - 1;
     if (slide.reporterJustify !== false && gaps) {
-      const extra = Math.max(0, layout.box.width - reporterInkWidth(target.measureText(output))) / gaps;
+      const slack = Math.max(0, layout.box.width - reporterInkWidth(target.measureText(output)));
+      const extra = (natural ? Math.min(slack * .25, layout.fontSize * .04 * gaps) : slack) / gaps;
       if ('wordSpacing' in target) {
         target.wordSpacing = `${extra}px`;
       } else {
@@ -1061,8 +1063,9 @@ function drawReporterTitle(target, slide) {
       }
     }
     // Anchor the visible edge after shaping, independent of word length or kashida.
-    const bearing = target.measureText(output).actualBoundingBoxRight || 0;
-    target.fillText(output, right - bearing, layout.startY + index * layout.advance);
+    const metrics = target.measureText(output);
+    const inset = natural ? Math.max(0, layout.box.width - reporterInkWidth(metrics)) / 2 : 0;
+    target.fillText(output, right - inset - (metrics.actualBoundingBoxRight || 0), layout.startY + index * layout.advance);
   });
   target.restore();
 }
