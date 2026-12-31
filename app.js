@@ -334,7 +334,7 @@ function syncDecreeView() {
   const v = page?.view || DecreeEditor.initialView;
   $('dropZone').classList.toggle('movable', Boolean(page));
   $('decreeAdjustTitle').textContent = page ? `ضبط الصفحة ${selected + 1}` : 'ضبط الصفحة';
-  for (const id of ['decreeZoom','decreeRotation','decreeLeft','decreeRight','decreeFit','decreeReset']) {
+  for (const id of ['decreeZoom','decreeRotation','decreeAngleMinus','decreeAnglePlus','decreeLeft','decreeRight','decreeFit','decreeReset']) {
     $(id).disabled = !page;
   }
   $('decreeZoom').value = v.zoom;
@@ -2420,7 +2420,10 @@ $('decreeZoom').addEventListener('input', event => changeDecreeView({ zoom: Numb
 $('decreeRotation').addEventListener('input', event => changeDecreeView({ rotation: Number(event.target.value) }));
 $('decreeReset').addEventListener('click', () => changeDecreeView(DecreeEditor.initialView));
 $('decreeFit').addEventListener('click', () => changeDecreeView('fit'));
-for (const [id, delta] of [['decreeLeft', -90], ['decreeRight', 90]]) {
+for (const [id, delta] of [
+  ['decreeAngleMinus', -0.1], ['decreeAnglePlus', 0.1],
+  ['decreeLeft', -90], ['decreeRight', 90]
+]) {
   $(id).addEventListener('click', () => {
     if (current()?.page) changeDecreeView({ rotation: current().page.view.rotation + delta });
   });

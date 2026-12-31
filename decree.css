@@ -16,6 +16,10 @@
 #decreeAdjust .range-label { margin-top: 10px; align-items: baseline; }
 #decreeAdjust output { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 #decreeAdjust input:disabled { cursor: default; }
+.decree-angle { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 10px; margin-top: 6px; }
+.decree-angle input[type=range] { margin: 0; min-width: 0; }
+.decree-angle button { height: 36px; padding: 0; font: 600 21px/1 Arial, sans-serif; color: #155884; touch-action: manipulation; }
+.decree-angle button:active:not(:disabled) { background: #d3effb; border-color: #078fc5; }
 .decree-turns { display: grid; direction: ltr; grid-template-columns: 1fr 1.55fr 1fr; gap: 6px; margin-top: 10px; }
 .decree-turns button { padding: 7px 3px; font-size: 13px; white-space: nowrap; }
 .stage.decree.movable #preview { touch-action: none; cursor: grab; }

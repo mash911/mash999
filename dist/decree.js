@@ -9,10 +9,11 @@ const DecreeEditor = (() => {
 
   function adjust(page, changes) {
     const view = { ...initialView, ...page.view, ...changes };
-    const angle = Math.round(view.rotation * 10) / 10;
+    // Keep tenths integral through the wrap at ±180°.
+    const tenths = Math.round(view.rotation * 10);
     return { ...page, view: {
       zoom: clamp(Math.round(view.zoom), 25, 300),
-      rotation: angle > 180 ? angle - 360 : angle < -180 ? angle + 360 : angle,
+      rotation: (tenths > 1800 ? tenths - 3600 : tenths < -1800 ? tenths + 3600 : tenths) / 10,
       dx: clamp(Math.round(view.dx), -365, 365),
       dy: clamp(Math.round(view.dy), -540, 540)
     }};

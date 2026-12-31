@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سانا | ألبوم إنستا</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d467e'/%3E%3Cpath d='M17 39h30M17 25h21' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='25' r='4' fill='%2318b9df'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="layout-fix.css?v=7"><link rel="stylesheet" href="quotes.css?v=4"><link rel="stylesheet" href="flags.css?v=3"><link rel="stylesheet" href="decree.css?v=2"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سانا | ألبوم إنستا</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d467e'/%3E%3Cpath d='M17 39h30M17 25h21' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='25' r='4' fill='%2318b9df'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="layout-fix.css?v=7"><link rel="stylesheet" href="quotes.css?v=4"><link rel="stylesheet" href="flags.css?v=3"><link rel="stylesheet" href="decree.css?v=3"></head>
 <body>
 <header><div class="brand"><img class="brand-logo" src="assets/sana-logo.png" alt="شعار سانا"><div><h1 id="editorTitle">الألبوم العرضي — إنستا</h1><p>استوديو الصور <span class="dot">•</span> <span id="headerSize">1920 × 1350</span></p></div></div><div class="actions"><button id="exportOne">↓ تصدير الصورة</button><button class="primary" id="exportAll" title="تنزيل جميع صور الألبوم داخل ملف ZIP">↓ تنزيل الألبوم كاملاً</button></div></header>
 <nav class="album-mode" aria-label="نوع الألبوم">
@@ -28,7 +28,11 @@
     <label class="range-label" for="decreeZoom">تكبير وتصغير <output id="decreeZoomOut" for="decreeZoom">100%</output></label>
     <input id="decreeZoom" type="range" min="25" max="300" step="1" value="100" aria-label="تكبير وتصغير الصفحة">
     <label class="range-label" for="decreeRotation">تدوير الصورة <output id="decreeRotationOut" for="decreeRotation">0°</output></label>
-    <input id="decreeRotation" type="range" min="-180" max="180" step="0.1" value="0" aria-label="تدوير الصورة">
+    <div class="decree-angle" dir="ltr">
+      <button id="decreeAngleMinus" type="button" title="إنقاص الزاوية 0.1°" aria-label="إنقاص زاوية التدوير 0.1 درجة" aria-controls="decreeRotation">−</button>
+      <input id="decreeRotation" type="range" min="-180" max="180" step="0.1" value="0" aria-label="تدوير الصورة">
+      <button id="decreeAnglePlus" type="button" title="زيادة الزاوية 0.1°" aria-label="زيادة زاوية التدوير 0.1 درجة" aria-controls="decreeRotation">+</button>
+    </div>
     <div class="decree-turns">
       <button id="decreeLeft" type="button" title="تدوير 90 درجة لليسار" aria-label="تدوير 90 درجة لليسار">↶ 90°</button>
       <button id="decreeFit" type="button">إظهار كاملة</button>
@@ -102,5 +106,5 @@
 <div class="album-head"><div><h2>صور الألبوم <span id="count" class="tag">1</span></h2><p>اسحب الصور لترتيبها، ونزّل كل صورة من الزر الموجود أسفلها.</p></div><div class="actions"><button id="setCover">☆ تعيين كغلاف</button><button id="deleteSlide" class="danger">حذف الصورة</button><button id="addImages" class="primary">＋ إضافة صور</button></div></div>
 <div id="filmstrip" class="filmstrip"></div>
 <p class="privacy">الصور تُعالج داخل المتصفح. صدّر عملك قبل إغلاق الصفحة.</p>
-  </div></main><div id="toast" role="status"></div><script src="correspondence.js?v=1"></script><script src="tender.js?v=1"></script><script src="reporter-layout.js?v=3"></script><script src="decree.js?v=2"></script><script src="app.js?v=90"></script>
+  </div></main><div id="toast" role="status"></div><script src="correspondence.js?v=1"></script><script src="tender.js?v=1"></script><script src="reporter-layout.js?v=3"></script><script src="decree.js?v=3"></script><script src="app.js?v=91"></script>
 </body></html>

@@ -93,6 +93,22 @@ test('re-opening a scan restores only its numbers, separates duplicates and supp
   assert.equal((await api.read(input,load)).view.zoom,100);
 });
 
+test('fine rotation steps through zero in tenths, wraps cleanly and preserves the crop', () => {
+  let page = editor.adjust({}, {zoom:128,dx:13,dy:-4});
+  const step = delta => {
+    page = editor.adjust(page, {rotation:page.view.rotation + delta});
+    return page.view.rotation;
+  };
+  assert.equal(step(0.1),0.1);
+  assert.equal(step(-0.1),0);
+  assert.equal(step(-0.1),-0.1);
+  for (let i=2; i<=1800; i++) assert.equal(step(-0.1),-i/10);
+  assert.equal(step(-0.1),179.9);
+  assert.equal(step(0.1),180);
+  assert.equal(step(0.1),-179.9);
+  assert.deepEqual(page.view,{zoom:128,rotation:-179.9,dx:13,dy:-4});
+});
+
 test('rotated fit keeps all four corners inside the safe area', () => {
   const page = editor.prepare({width:3306,height:4676},raster);
   for (const rotation of [-180,-90,-38.5,-1,0,45,90,120,180]) {
