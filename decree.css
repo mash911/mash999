@@ -12,6 +12,15 @@
 .decree-filter { background: linear-gradient(140deg, #f8fcff, #eaf7fd); }
 .decree-filter label { font-weight: 600; cursor: pointer; }
 .decree-filter input { accent-color: #078fc5; }
+#decreeAdjust { padding-block: 16px; }
+#decreeAdjust .range-label { margin-top: 10px; align-items: baseline; }
+#decreeAdjust output { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+#decreeAdjust input:disabled { cursor: default; }
+.decree-turns { display: grid; direction: ltr; grid-template-columns: 1fr 1.55fr 1fr; gap: 6px; margin-top: 10px; }
+.decree-turns button { padding: 7px 3px; font-size: 13px; white-space: nowrap; }
+.stage.decree.movable #preview { touch-action: none; cursor: grab; }
+.stage.decree.movable #preview:active { cursor: grabbing; }
+.thumb.decree .page-settings { display: block; font-size: 12px; color: #356686; text-align: center; margin-top: 4px; direction: ltr; }
 @media (max-width: 1190px) {
   .album-mode { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 900px; }
 }

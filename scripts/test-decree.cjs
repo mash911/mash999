@@ -46,6 +46,77 @@ test('blank template and filter switch never substitute a different page', () =>
   assert.equal(images[4], page.original);
 });
 
+test('zoom, rotation and pan stay attached to each page during reordering and export', () => {
+  const a = editor.prepare({width:3306,height:4676},raster);
+  const b = editor.prepare({width:3306,height:4676},raster);
+  const slides = [{page:editor.adjust(a,{zoom:160,rotation:3.1,dx:41,dy:-27})},{page:b}];
+  const batch = slides.map(slide => ({...slide}));
+  slides.reverse();
+  assert.deepEqual(slides[0].page.view,editor.initialView);
+  assert.deepEqual(slides[1].page.view,{zoom:160,rotation:3.1,dx:41,dy:-27});
+  slides[1].page = editor.adjust(slides[1].page,editor.initialView);
+  assert.equal(batch[0].page.view.zoom,160);
+  assert.deepEqual(slides[1].page.view,editor.initialView);
+  assert.equal(editor.adjust(a,{zoom:0,rotation:270}).view.rotation,-90);
+  assert.equal(editor.adjust(a,{zoom:0}).view.zoom,25);
+  assert.equal(editor.adjust(a,{zoom:500}).view.zoom,300);
+});
+
+test('re-opening a scan restores only its numbers, separates duplicates and supports reset', async () => {
+  const saved = new Map();
+  const vm = require('node:vm');
+  const context = vm.createContext({
+    module: {}, crypto: require('node:crypto').webcrypto, URL,
+    document: { createElement: () => raster(820,1158) },
+    localStorage: {
+      getItem: key => saved.get(key) || null,
+      setItem: (key,value) => saved.set(key,value),
+      removeItem: key => saved.delete(key)
+    }
+  });
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../decree.js'), 'utf8'),context);
+  const api = context.module.exports;
+  const input = new Blob(['a']), other = new Blob(['b']);
+  const load = async () => ({width:3306,height:4676});
+  const used = new Set();
+  const first = api.adjust(await api.read(input,load,used),{zoom:109,rotation:0.2,dx:3,dy:5});
+  api.remember(first);
+  const next = await api.read(input,load,used);
+  assert.equal(next.view.zoom,100);
+  api.remember(api.adjust(next,{rotation:90,zoom:64}));
+  const reopened = new Set();
+  assert.deepEqual((await api.read(input,load,reopened)).view,first.view);
+  assert.equal((await api.read(input,load,reopened)).view.rotation,90);
+  assert.equal((await api.read(other,load)).view.zoom,100);
+  api.remember(api.adjust(first,api.initialView));
+  assert.equal(saved.size,1);
+  assert.equal((await api.read(input,load)).view.zoom,100);
+});
+
+test('rotated fit keeps all four corners inside the safe area', () => {
+  const page = editor.prepare({width:3306,height:4676},raster);
+  for (const rotation of [-180,-90,-38.5,-1,0,45,90,120,180]) {
+    const {view:v,dw,dh,x,y} = editor.fit(editor.adjust(page,{rotation,zoom:300,dx:90,dy:200}));
+    assert.equal(v.rotation,rotation);
+    const c = Math.cos(rotation*Math.PI/180), s = Math.sin(rotation*Math.PI/180);
+    for (const i of [-dw,dw]) for (const j of [-dh,dh]) {
+      const px=x+dw/2+v.dx+(i*c-j*s)*v.zoom/200;
+      const py=y+dh/2+v.dy+(i*s+j*c)*v.zoom/200;
+      assert.ok(px>=157 && px<=907 && py>=136 && py<=1196);
+    }
+  }
+});
+
+test('the frame is drawn before clipping and rotating the page only', () => {
+  const calls = [];
+  const ctx = new Proxy({}, {get:(_,name)=>(...args)=>calls.push([name,...args])});
+  const frame = {}, original = {}, clean = {};
+  const page = editor.adjust({x:100,y:120,dw:800,dh:1100,original,clean},{zoom:125,rotation:90,dx:10,dy:20});
+  editor.draw(ctx,frame,page,true);
+  assert.deepEqual(calls[0],['drawImage',frame,0,0,1080,1440]);
+  assert.deepEqual(calls.slice(-5),[['clip'],['translate',510,690],['rotate',Math.PI/2],['drawImage',clean,-500,-687.5,1000,1375],['restore']]);
+});
+
 test('numbered export names and 1080 × 1440 frame match distributable files', () => {
   assert.equal(editor.filename(0),'sana-decree-001.png');
   assert.equal(editor.filename(11),'sana-decree-012.png');

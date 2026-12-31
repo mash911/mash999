@@ -5,6 +5,25 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
+    "deploymentId": "dpl_FH4jCASt9ALLtCKwWNPw9RuSyS2A",
+    "immutableUrl": "https://29-10-2026temp-album-2li6md2iq-mash-s-projects2.vercel.app",
+    "sourceCommit": "97490b9c330215bb8602b1179042e3198d6b7981",
+    "applicationVersion": "90",
+    "state": "READY",
+    "readyAt": "2026-12-31T11:23:37.662Z",
+    "previewDeploymentId": "dpl_AcDFyk3eJkqMu1E9K69RWGNrfEAu",
+    "sourceFilesVerified": 67,
+    "deployedFilesVerified": 68,
+    "publicFilesVerified": [
+      "index.html",
+      "app.js",
+      "decree.js",
+      "decree.css",
+      "assets/decree-frame.png"
+    ],
+    "verification": "26 passing tests. Browser checked separate 109% / 0.2 degrees and 64% / 90 degrees on duplicate pages, drag, fit, reorder, switching templates and ZIP output. Unchanged outer frame pixels verified. Preview, production and public HTTP checks match."
+  },
+  "rollback": {
     "deploymentId": "dpl_7fJKQPi9dRKKCdibd3UFUN5F3PeC",
     "immutableUrl": "https://29-10-2026temp-album-e5gxutie5-mash-s-projects2.vercel.app",
     "sourceCommit": "4fe9d4eae2abb526fccafc621834eeda575990b7",
@@ -21,30 +40,33 @@
       "decree.css",
       "assets/decree-frame.png"
     ],
-    "verification": "22 tests passed. Browser verified multi-page import, reordering, paper filter, tab isolation, and a 1080 x 1440 PNG matching its ZIP entry. Preview and production match. Public files returned HTTP 200 and matched dist."
-  },
-  "rollback": {
-    "deploymentId": "dpl_8fkdGj5HSCUv73mjoYUMhwuy8S83",
-    "immutableUrl": "https://29-10-2026temp-album-hxhpt5gil-mash-s-projects2.vercel.app",
-    "sourceCommit": "c342d46221d1ec256cb908716ca2ac6d7b761d0a",
-    "applicationVersion": "88",
-    "state": "READY",
-    "readyAt": "2026-12-24T10:39:58.215Z",
-    "previewDeploymentId": "dpl_2f4ZbZewCdEvCYz3yVT6xz1i9ZSf",
-    "sourceFilesVerified": 64,
-    "deployedFilesVerified": 65,
-    "publicFilesVerified": [
-      "index.html",
-      "app.js",
-      "reporter-layout.js"
-    ],
-    "verification": "16 tests and 313 offline Ghroob checks. Reporter kashida prioritizes safe joins. Browser preview unavailable. Preview and production files match, public HTTP 200.",
-    "backupDirectory": "release-backups/2026-12-31_13-55-12-845-pre-presidential-decree",
+    "verification": "22 tests passed. Browser verified multi-page import, reordering, paper filter, tab isolation, and a 1080 x 1440 PNG matching its ZIP entry. Preview and production match. Public files returned HTTP 200 and matched dist.",
+    "backupDirectory": "release-backups/2026-12-31_14-15-25-487-pre-decree-zoom-rotate",
     "archive": "previous-vercel-production-exact.zip",
-    "filesVerified": 64
+    "filesVerified": 67
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_8fkdGj5HSCUv73mjoYUMhwuy8S83",
+      "immutableUrl": "https://29-10-2026temp-album-hxhpt5gil-mash-s-projects2.vercel.app",
+      "sourceCommit": "c342d46221d1ec256cb908716ca2ac6d7b761d0a",
+      "applicationVersion": "88",
+      "state": "READY",
+      "readyAt": "2026-12-24T10:39:58.215Z",
+      "previewDeploymentId": "dpl_2f4ZbZewCdEvCYz3yVT6xz1i9ZSf",
+      "sourceFilesVerified": 64,
+      "deployedFilesVerified": 65,
+      "publicFilesVerified": [
+        "index.html",
+        "app.js",
+        "reporter-layout.js"
+      ],
+      "verification": "16 tests and 313 offline Ghroob checks. Reporter kashida prioritizes safe joins. Browser preview unavailable. Preview and production files match, public HTTP 200.",
+      "backupDirectory": "release-backups/2026-12-31_13-55-12-845-pre-presidential-decree",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 64
+    },
     {
       "deploymentId": "dpl_81q2uQDRTJwFtHMWYJm64pQbdK3q",
       "immutableUrl": "https://29-10-2026temp-album-kkmxw4zlc-mash-s-projects2.vercel.app",
