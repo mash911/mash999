@@ -13,6 +13,12 @@
 .decree-filter label { font-weight: 600; cursor: pointer; }
 .decree-filter input { accent-color: #078fc5; }
 #decreeAdjust { padding-block: 16px; }
+.decree-link { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #155884; margin: 12px 0; cursor: pointer; }
+.decree-link input { accent-color: #078fc5; }
+#decreeLinkedTools #decreeMax { margin-top: 6px; padding: 8px; color: #155884; background: #f1faff; border-color: #b4ddee; }
+#decreeLinkedTools #decreeMax:hover:not(:disabled) { background: #def3ff; }
+#decreeAlignmentInfo { color: #356686; }
+#decreeAlignmentInfo.caution, #decreePositionHint.caution { color: #955214; }
 #decreeAdjust .range-label { margin-top: 10px; align-items: baseline; }
 #decreeAdjust output { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 #decreeAdjust input:disabled { cursor: default; }

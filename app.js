@@ -326,19 +326,62 @@ function loadImage(src) {
   });
 }
 
-const decree = { frame: null, loading: false, importing: false, filtered: true, drag: null, detailTimer: 0 };
+const decree = { frame: null, loading: false, importing: false, filtered: true, drag: null, detailTimer: 0,
+  linked: true, whole: false, requested: null, limit: 100, detected: 0, redrawAll: false };
 let savingAlbum = false;
+
+function alignDecreeAlbum() {
+  const album = modeStates.decree.slides;
+  decree.drag = null;
+  decree.redrawAll = true;
+  if (!album.length) {
+    decree.whole = false;
+    decree.requested = null;
+    decree.limit = 100;
+    decree.detected = 0;
+    return;
+  }
+  if (!decree.linked) {
+    for (const slide of album) slide.page = { ...slide.page, alignment: null };
+    return;
+  }
+  const result = DecreeEditor.align(album.map(slide => slide.page), decree.requested, decree.whole);
+  decree.limit = result.max;
+  decree.detected = result.detected;
+  // Replace rather than mutate so an in-progress ZIP keeps its original layout.
+  album.forEach((slide,i) => { slide.page = result.pages[i]; });
+}
 
 function syncDecreeView() {
   const page = current()?.page;
   const v = page?.view || DecreeEditor.initialView;
-  $('dropZone').classList.toggle('movable', Boolean(page));
+  const linked = decree.linked;
+  $('dropZone').classList.toggle('movable', Boolean(page) && !linked);
+  $('decreeLink').checked = linked;
+  $('decreeLinkedTools').hidden = !linked;
+  $('decreeFit').textContent = linked ? 'إظهار الكل' : 'إظهار كاملة';
+  $('decreeZoomTitle').textContent = linked ? 'تكبير كل الصفحات' : 'تكبير الصفحة';
+  $('decreeZoom').setAttribute('aria-label', $('decreeZoomTitle').textContent);
+  $('decreeZoom').max = linked ? decree.limit : 300;
+  $('decreeZoom').min = linked ? Math.min(25, decree.limit) : 25;
+  const hint = $('decreePositionHint');
+  hint.classList.toggle('caution', !linked);
+  hint.textContent = linked
+    ? 'التدوير للصفحة المحددة. اختر «إظهار الكل» للاحتفاظ بكامل حواف الورق.'
+    : 'ضبط يدوي لهذه الصفحة. اسحبها لتوسيطها وراجع التاريخ والتوقيع قبل الحفظ فقد تُقصّ الحواف.';
+  const info = $('decreeAlignmentInfo');
+  info.classList.toggle('caution', Boolean(page) && decree.detected < slides.length);
+  const match = decree.detected === slides.length ? 'تمت محاذاة العقاب في كل الصفحات.'
+    : 'تعذّر تحديد العقاب في ' + (slides.length-decree.detected) + ' من ' + slides.length + '، فتظهر هذه الصفحات كاملة.';
+  info.textContent = !page ? 'تحدّد هوامش الصفحات حدّ التكبير المشترك عند إضافتها.'
+    : match + (decree.whole ? ' تظهر حواف الورق كاملة.' : ' حدّ التكبير حسب المحتوى المرصود ' + decree.limit + '٪. راجع الهوامش قبل الحفظ.');
   $('decreeAdjustTitle').textContent = page ? `ضبط الصفحة ${selected + 1}` : 'ضبط الصفحة';
-  for (const id of ['decreeZoom','decreeRotation','decreeAngleMinus','decreeAnglePlus','decreeLeft','decreeRight','decreeFit','decreeReset']) {
+  for (const id of ['decreeZoom','decreeRotation','decreeAngleMinus','decreeAnglePlus','decreeLeft','decreeRight','decreeFit','decreeReset','decreeMax']) {
     $(id).disabled = !page;
   }
-  $('decreeZoom').value = v.zoom;
-  $('decreeZoomOut').value = `${v.zoom}%`;
+  const zoom = page?.alignment?.zoom ?? v.zoom;
+  $('decreeZoom').value = zoom;
+  $('decreeZoomOut').value = `${zoom}%`;
   $('decreeRotation').value = v.rotation;
   $('decreeRotationOut').value = `${v.rotation}°`;
 }
@@ -346,8 +389,21 @@ function syncDecreeView() {
 function changeDecreeView(changes) {
   const slide = current();
   if (currentMode !== 'decree' || !slide) return;
-  slide.page = changes === 'fit' ? DecreeEditor.fit(slide.page) : DecreeEditor.adjust(slide.page, changes);
-  DecreeEditor.remember(slide.page);
+  if (decree.linked) {
+    if (changes === 'fit' || changes === 'max') {
+      decree.whole = changes === 'fit';
+      decree.requested = null;
+    } else if (changes.zoom !== undefined && changes.rotation === undefined) {
+      decree.requested = changes.zoom;
+    } else {
+      slide.page = DecreeEditor.adjust(slide.page, changes);
+      DecreeEditor.remember(slide.page);
+    }
+    alignDecreeAlbum();
+  } else {
+    slide.page = changes === 'fit' ? DecreeEditor.fit(slide.page) : DecreeEditor.adjust(slide.page, changes);
+    DecreeEditor.remember(slide.page);
+  }
   syncDecreeView();
   scheduleRender();
 }
@@ -355,7 +411,7 @@ function changeDecreeView(changes) {
 function sharpenDecreePreview() {
   clearTimeout(decree.detailTimer);
   const page = current()?.page, filtered = decree.filtered;
-  if (!page || page.view.zoom <= 100) return;
+  if (!page || (!page.alignment && page.view.zoom <= 100)) return;
   decree.detailTimer = setTimeout(async () => {
     const detail = await DecreeEditor.detail(page, filtered, loadImage).catch(() => null);
     if (detail && currentMode === 'decree' && current()?.page === page && decree.filtered === filtered) {
@@ -401,6 +457,7 @@ async function addDecreePages(files) {
       modeStates.decree.selected = album.length;
       if (currentMode === 'decree') selected = album.length;
       album.push(...added);
+      alignDecreeAlbum();
     }
   } finally {
     decree.importing = false;
@@ -1624,7 +1681,8 @@ function render() {
   renderTo(ctx, current(), true);
   updateOutputs();
   if (currentMode === 'decree') sharpenDecreePreview();
-  renderThumbCanvases(currentMode === 'decree');
+  renderThumbCanvases(currentMode === 'decree' && !decree.redrawAll);
+  decree.redrawAll = false;
 }
 
 function scheduleRender() {
@@ -1842,7 +1900,8 @@ function renderThumbCanvases(onlySelected = false) {
   document.querySelectorAll(onlySelected ? '.thumb.selected' : '.thumb').forEach((item) => {
     const slide = slides[Number(item.dataset.index)];
     if (currentMode === 'decree') {
-      const { zoom, rotation } = slide.page.view;
+      const { rotation } = slide.page.view;
+      const zoom = slide.page.alignment?.zoom ?? slide.page.view.zoom;
       item.querySelector('.page-settings').textContent = `${zoom}%  ·  ${rotation}°`;
     }
     const thumbCanvas = item.querySelector('canvas');
@@ -2411,6 +2470,13 @@ $('modeDecree').addEventListener('click', () => switchMode('decree'));
 $('decreeUpload').addEventListener('click', () => $('upload').click());
 $('decreeSave').addEventListener('click', () => $('exportAll').click());
 $('decreeRetry').addEventListener('click', loadDecreeFrame);
+$('decreeLink').addEventListener('change', event => {
+  decree.linked = event.target.checked;
+  alignDecreeAlbum();
+  syncDecreeView();
+  scheduleRender();
+});
+$('decreeMax').addEventListener('click', () => changeDecreeView('max'));
 $('decreeFilter').addEventListener('change', () => {
   decree.filtered = $('decreeFilter').checked;
   renderThumbCanvases();
@@ -2429,7 +2495,7 @@ for (const [id, delta] of [
   });
 }
 canvas.addEventListener('pointerdown', event => {
-  if (currentMode !== 'decree' || !current() || !event.isPrimary || event.button !== 0) return;
+  if (currentMode !== 'decree' || decree.linked || !current() || !event.isPrimary || event.button !== 0) return;
   const rect = canvas.getBoundingClientRect();
   const sx = WIDTH / rect.width, sy = HEIGHT / rect.height;
   const x = (event.clientX - rect.left) * sx, y = (event.clientY - rect.top) * sy;
@@ -2685,6 +2751,7 @@ $('setCover').addEventListener('click', () => {
 $('deleteSlide').addEventListener('click', () => {
   if (!current()) return;
   const removed = slides.splice(selected, 1)[0];
+  if (currentMode === 'decree') alignDecreeAlbum();
   if (removed.image?.src.startsWith('blob:')) URL.revokeObjectURL(removed.image.src);
   if (removed.id === coverId) {
     coverId = slides[0]?.id || null;

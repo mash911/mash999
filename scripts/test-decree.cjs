@@ -133,6 +133,93 @@ test('the frame is drawn before clipping and rotating the page only', () => {
   assert.deepEqual(calls.slice(-5),[['clip'],['translate',510,690],['rotate',Math.PI/2],['drawImage',clean,-500,-687.5,1000,1375],['restore']]);
 });
 
+function stamped(x = 410, y = 140, marks = []) {
+  const w = 820, h = 1158, data = new Uint8ClampedArray(w*h*4).fill(255);
+  const dot = (x,y,rgb) => data.set(rgb,(y*w+x)*4);
+  // Three intersecting gold bands, with empty corners and isolated paper noise.
+  for (let a=-40; a<40; a++) for (let b=-30; b<30; b++) {
+    if (Math.abs(a)<10 || Math.abs(b)<12) dot(x+a,y+b,[221,170,71]);
+  }
+  dot(395,45,[226,210,192]);
+  for (const [x,y,rgb] of marks) dot(x,y,rgb);
+  return {original:{width:w,height:h},scan:editor.inspectScan(data,w,h),view:{...editor.initialView}};
+}
+
+function point(page, x, y) {
+  const t = page.alignment, radians = page.view.rotation*Math.PI/180;
+  const dx = (x-t.ax)*t.scale, dy = (y-t.ay)*t.scale;
+  return [t.x+dx*Math.cos(radians)-dy*Math.sin(radians), t.y+dx*Math.sin(radians)+dy*Math.cos(radians)];
+}
+
+function safeCorners(page, box = page.scan.bounds) {
+  for (const x of [box.left,box.right]) for (const y of [box.top,box.bottom]) {
+    const [u,v] = point(page,x,y);
+    assert.ok(u >= 163.99 && u <= 900.01 && v >= 123.99 && v <= 1212.01, [u,v].join(','));
+  }
+}
+
+test('common scale locks displaced gold crests and protects even an unmarked bottom edge', () => {
+  const a = stamped(409,136), b = stamped(397,152,[[105,1157,[40,165,142]],[705,1070,[20,20,20]]]);
+  const result = editor.align([a,b],300);
+  assert.equal(result.detected,2);
+  assert.equal(result.zoom,result.max);
+  assert.ok(result.max >= 100);
+  const [p,q] = result.pages;
+  assert.equal(p.alignment.scale,q.alignment.scale);
+  assert.deepEqual(point(p,409,136),point(q,397,152));
+  assert.equal(p.scan.bounds.bottom,1158);
+  assert.ok(q.scan.bounds.left<=105 && q.scan.bounds.right>=706);
+  safeCorners(p); safeCorners(q);
+  assert.equal(editor.align([a,b],72).pages[1].alignment.zoom,72);
+});
+
+test('a mark above the eagle or a faint footer is part of the protected area', () => {
+  const a = stamped(), b = stamped(410,140,[[390,45,[225,169,65]],[518,1157,[242,242,242]]]);
+  assert.equal(b.scan.bounds.top,39);
+  assert.equal(b.scan.bounds.bottom,1158);
+  assert.ok(editor.align([a,b]).max < editor.align([a]).max);
+  editor.align([a,b]).pages.forEach(p=>safeCorners(p));
+});
+
+test('all pages determine safe range even after rotation, deletion and reordering', () => {
+  const a = stamped(), b = stamped(394,133,[[0,1157,[0,0,0]],[819,0,[12,12,12]]]);
+  const old = editor.align([a]).pages[0];
+  for (const rotation of [-180,-90,-12.3,0,.1,45,90,130,180]) {
+    const second = editor.adjust(b,{rotation,dx:365,dy:540,zoom:300});
+    const album = editor.align([a,second]);
+    const reversed = editor.align([second,a]);
+    assert.deepEqual(album.pages[0].alignment,reversed.pages[1].alignment);
+    assert.deepEqual(album.pages[1].view,second.view);
+    album.pages.forEach(p=>safeCorners(p));
+    assert.ok(album.zoom < old.alignment.zoom);
+    assert.equal(editor.align([album.pages[0]]).zoom,old.alignment.zoom);
+    assert.equal(old.view.zoom,100);
+  }
+});
+
+test('no confident crest uses the entire scan and cannot move the other crests apart', () => {
+  const blank = editor.prepare({width:800,height:1000},raster);
+  assert.equal(blank.scan.eagle,null);
+  const pages = [stamped(), editor.adjust(blank,{rotation:45}), stamped(392,145)];
+  const result = editor.align(pages);
+  assert.equal(result.detected,2);
+  safeCorners(result.pages[1],blank.scan.full);
+  assert.deepEqual(point(result.pages[0],410,140),point(result.pages[2],392,145));
+  const full = editor.align(pages,null,true);
+  full.pages.forEach(p=>safeCorners(p,p.scan.full));
+});
+
+test('aligned rendering uses source coordinates for preview and full resolution export', () => {
+  const p = editor.align([editor.adjust(stamped(),{zoom:200,dx:-54,dy:41,rotation:.1})]).pages[0];
+  const { x,y,ax,ay,scale } = p.alignment;
+  const calls = [];
+  const ctx = new Proxy({}, {get:(_,name)=>(...args)=>calls.push([name,...args])});
+  editor.draw(ctx,{},p,false);
+  assert.deepEqual(calls.slice(-4),[['translate',x,y],['rotate',.1*Math.PI/180],
+    ['drawImage',p.original,-ax*scale,-ay*scale,820*scale,1158*scale],['restore']]);
+  assert.equal(p.view.zoom,200);
+});
+
 test('numbered export names and 1080 × 1440 frame match distributable files', () => {
   assert.equal(editor.filename(0),'sana-decree-001.png');
   assert.equal(editor.filename(11),'sana-decree-012.png');

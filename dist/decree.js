@@ -48,6 +48,112 @@ const DecreeEditor = (() => {
     }
   }
 
+  // Analyse the unfiltered scan once. These measurements stay in the same
+  // coordinates as the preview raster even when drawing the original file.
+  function inspectScan(data, w, h) {
+    const cols = new Uint16Array(w), rows = new Uint16Array(h);
+    const marks = new Uint8Array(w * h);
+    const topEdge = new Uint16Array(Math.min(3, h));
+    let gold = 0;
+    for (let y = 0, i = 0; y < h; y++) {
+      for (let x = 0; x < w; x++, i += 4) {
+        const r = data[i], g = data[i+1], b = data[i+2];
+        if (y < h * .29 && x > w * .27 && x < w * .73 &&
+            r > 158 && g > 108 && r-g > 17 && g-b > 28 && r-b >= 68) {
+          cols[x]++; rows[y]++; gold++;
+        }
+        const color = Math.max(r, g, b) - Math.min(r, g, b);
+        if (g < 216 || color >= 44 || b-r > 15 || g-r > 15) {
+          marks[i/4] = g < 160 || color >= 68 || b-r > 32 || g-r > 32 ? 2 : 1;
+          if (y < topEdge.length) topEdge[y]++;
+        }
+      }
+    }
+    const full = { left: 0, top: 0, right: w, bottom: h };
+    const dense = n => n >= 3;
+    const left = cols.findIndex(dense), right = cols.findLastIndex(dense) + 1;
+    const top = rows.findIndex(dense), bottom = rows.findLastIndex(dense) + 1;
+    const ew = right-left, eh = bottom-top;
+    const density = gold / (ew * eh);
+    // A missing or ambiguous crest is never filled in from a different page.
+    if (left < 0 || top < 0 || ew < w*.055 || ew > w*.18 || eh < h*.025 ||
+        eh > h*.11 || ew/eh < 1 || ew/eh > 2 || density < .18 || density > .8) {
+      return { full, bounds: full, eagle: null };
+    }
+    const eagle = { x: (left+right)/2, y: (top+bottom)/2, width: ew };
+    const scannerEdge = topEdge.some(count => count > w*.1);
+    let x0 = left, x1 = right, y0 = top;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const k = y*w+x;
+        if (!marks[k]) continue;
+        // A broad thin grey line at the very top is the scanner edge.
+        // Keep dark ink, coloured strokes and the entire foot of the page.
+        if (y < topEdge.length && scannerEdge && data[k*4+1] > 95 &&
+            Math.abs(data[k*4]-data[k*4+2]) < 44) continue;
+        if (x>=x0 && x<x1 && y>=y0) continue;
+        if (marks[k] === 1) {
+          let nearby = 0;
+          for (let j = Math.max(0,y-2); j <= Math.min(h-1,y+2); j++) {
+            for (let i = Math.max(0,x-2); i <= Math.min(w-1,x+2); i++) {
+              if (marks[j*w+i]) nearby++;
+            }
+          }
+          if (nearby < 8) continue; // isolated speckles in the warm paper
+        }
+        x0 = Math.min(x0,x); x1 = Math.max(x1,x+1);
+        y0 = Math.min(y0,y);
+      }
+    }
+    // Always protect the physical bottom, even a faint line from a signature
+    // or a handwritten date that the ink detector cannot distinguish.
+    const bounds = { left: Math.max(0,x0-6), top: Math.max(0,y0-6),
+      right: Math.min(w,x1+6), bottom: h };
+    return { full, bounds, eagle };
+  }
+
+  // Reserve a margin inside the rounded white panel. Intersect the possible
+  // anchor positions for ALL rotated pages, including signatures below dates.
+  function align(pages, requested = null, whole = false) {
+    const safe = { left: 164, top: 124, right: 900, bottom: 1212 };
+    const width = safe.right-safe.left, height = safe.bottom-safe.top;
+    const sizes = pages.map(p => p.scan.eagle?.width).filter(Boolean).sort((a,b) => a-b);
+    const normal = sizes[Math.floor(sizes.length/2)];
+    let left = 0, right = 0, top = 0, bottom = 0, maxScale = 1.5;
+    const layouts = pages.map(page => {
+      const { full, bounds, eagle } = page.scan;
+      const box = whole ? full : bounds;
+      const ax = eagle?.x ?? full.right/2, ay = eagle?.y ?? full.bottom/2;
+      // Ignore pixel rounding on matching scans but compensate for different crops.
+      const ratio = eagle && Math.abs(eagle.width-normal) > 3 ? normal/eagle.width : 1;
+      const angle = page.view.rotation * Math.PI/180;
+      const c = Math.cos(angle)*ratio, s = Math.sin(angle)*ratio;
+      for (const x of [box.left-ax,box.right-ax]) {
+        for (const y of [box.top-ay,box.bottom-ay]) {
+          const dx = x*c-y*s, dy = x*s+y*c;
+          if (!eagle) {
+            maxScale = Math.min(maxScale, width/(2*Math.abs(dx)), height/(2*Math.abs(dy)));
+          } else {
+            left = Math.min(left,dx); right = Math.max(right,dx);
+            top = Math.min(top,dy); bottom = Math.max(bottom,dy);
+          }
+        }
+      }
+      return { ax, ay, ratio };
+    });
+    const max = Math.floor(100*Math.min(maxScale, width/(right-left), height/(bottom-top)));
+    const zoom = clamp(requested ?? max, Math.min(25,max), max);
+    const scale = zoom/100;
+    const tx = clamp(532, safe.left-left*scale, safe.right-right*scale);
+    const ty = clamp(668-(top+bottom)*scale/2, safe.top-top*scale, safe.bottom-bottom*scale);
+    const aligned = pages.map((page,i) => {
+      const { ax, ay, ratio } = layouts[i];
+      return { ...page, alignment: { ax, ay, x: page.scan.eagle ? tx : 532,
+        y: page.scan.eagle ? ty : 668, scale: scale*ratio, zoom } };
+    });
+    return { pages: aligned, max, zoom, detected: sizes.length };
+  }
+
   function prepare(image, create = pageCanvas) {
     const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
     if (!w || !h) throw Error('تعذّر قراءة مقاس الصفحة');
@@ -63,6 +169,7 @@ const DecreeEditor = (() => {
     ctx.drawImage(image, 0, 0, pw, ph);
     const pixels = ctx.getImageData(0, 0, pw, ph);
     const data = pixels.data;
+    const scan = inspectScan(data, pw, ph);
     let x = Math.round(547 - pw / 2), y = Math.round(665 - ph / 2);
     let dw = pw, dh = ph;
     // Edge-to-edge scans and unusual formats must fit even when there are no margins.
@@ -88,13 +195,20 @@ const DecreeEditor = (() => {
     cleanPaper(data);
     const clean = create(pw, ph);
     clean.getContext('2d').putImageData(pixels, 0, 0);
-    return { original, clean, x, y, dw, dh, view: { ...initialView } };
+    return { original, clean, x, y, dw, dh, scan, view: { ...initialView } };
   }
 
   function paint(ctx, page, image) {
     const v = page.view || initialView;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    if (page.alignment) {
+      const { x, y, ax, ay, scale } = page.alignment;
+      ctx.translate(x,y);
+      ctx.rotate(v.rotation * Math.PI/180);
+      ctx.drawImage(image, -ax*scale, -ay*scale, page.original.width*scale, page.original.height*scale);
+      return;
+    }
     if (v.zoom === 100 && !v.rotation && !v.dx && !v.dy) {
       ctx.drawImage(image, page.x, page.y, page.dw, page.dh);
       return;
@@ -158,7 +272,7 @@ const DecreeEditor = (() => {
   // Only the active view is cached, regardless of the number of pages.
   let lastDetail;
   async function detail(page, filtered, loadImage) {
-    if (!page.file || page.view.zoom <= 100) return null;
+    if (!page.file || (!page.alignment && page.view.zoom <= 100)) return null;
     if (lastDetail?.page === page && lastDetail.filtered === filtered) return lastDetail.canvas;
     const image = await decode(page.file, loadImage);
     const canvas = pageCanvas(777, 1133);
@@ -180,6 +294,6 @@ const DecreeEditor = (() => {
     return 'sana-decree-' + String(index + 1).padStart(3, '0') + '.png';
   }
 
-  return { width, height, framePath, initialView, adjust, fit, remember, cleanPaper, prepare, draw, read, detail, filename };
+  return { width, height, framePath, initialView, adjust, fit, remember, cleanPaper, inspectScan, align, prepare, draw, read, detail, filename };
 })();
 if (typeof module !== 'undefined') module.exports = DecreeEditor;

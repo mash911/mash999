@@ -5,6 +5,25 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
+    "deploymentId": "dpl_5h8uycndNpj2P5ZYjnHNbkrBiNo2",
+    "immutableUrl": "https://29-10-2026temp-album-3vqa83am5-mash-s-projects2.vercel.app",
+    "sourceCommit": "8b7e9dce50212b9040ab5458dc27f5895e3d9f42",
+    "applicationVersion": "92",
+    "state": "READY",
+    "readyAt": "2026-12-31T17:15:06.819Z",
+    "previewDeploymentId": "dpl_89Y8fQ6DvghSLPqWN3PeJ7PXJsWp",
+    "sourceFilesVerified": 67,
+    "deployedFilesVerified": 68,
+    "publicFilesVerified": [
+      "index.html",
+      "app.js",
+      "decree.js",
+      "decree.css",
+      "assets/decree-frame.png"
+    ],
+    "verification": "32 passing tests. Verified shared zoom, individual rotation, full-paper mode, toggle and a 32-page ZIP from the browser. All pages had aligned crests, readable footers and the last signature retained. Preview, production and public HTTP checks match."
+  },
+  "rollback": {
     "deploymentId": "dpl_9r73ANrt4Dk1u3GF7X2CY4GduX6h",
     "immutableUrl": "https://29-10-2026temp-album-pjt0uudbn-mash-s-projects2.vercel.app",
     "sourceCommit": "0a81c8ae3408cce102b0d2546b01295db45598a3",
@@ -21,32 +40,35 @@
       "decree.css",
       "assets/decree-frame.png"
     ],
-    "verification": "27 passing tests. Browser checked +0.1 and -0.1 degree rotation, negative angles, reset and independent decree pages. Preview, production and public HTTP checks match."
-  },
-  "rollback": {
-    "deploymentId": "dpl_FH4jCASt9ALLtCKwWNPw9RuSyS2A",
-    "immutableUrl": "https://29-10-2026temp-album-2li6md2iq-mash-s-projects2.vercel.app",
-    "sourceCommit": "97490b9c330215bb8602b1179042e3198d6b7981",
-    "applicationVersion": "90",
-    "state": "READY",
-    "readyAt": "2026-12-31T11:23:37.662Z",
-    "previewDeploymentId": "dpl_AcDFyk3eJkqMu1E9K69RWGNrfEAu",
-    "sourceFilesVerified": 67,
-    "deployedFilesVerified": 68,
-    "publicFilesVerified": [
-      "index.html",
-      "app.js",
-      "decree.js",
-      "decree.css",
-      "assets/decree-frame.png"
-    ],
-    "verification": "26 passing tests. Browser checked separate 109% / 0.2 degrees and 64% / 90 degrees on duplicate pages, drag, fit, reorder, switching templates and ZIP output. Unchanged outer frame pixels verified. Preview, production and public HTTP checks match.",
-    "backupDirectory": "release-backups/2026-12-31_14-27-39-383-pre-decree-angle-buttons",
+    "verification": "27 passing tests. Browser checked +0.1 and -0.1 degree rotation, negative angles, reset and independent decree pages. Preview, production and public HTTP checks match.",
+    "backupDirectory": "release-backups/2026-12-31_14-38-46-076-pre-decree-alignment",
     "archive": "previous-vercel-production-exact.zip",
     "filesVerified": 67
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_FH4jCASt9ALLtCKwWNPw9RuSyS2A",
+      "immutableUrl": "https://29-10-2026temp-album-2li6md2iq-mash-s-projects2.vercel.app",
+      "sourceCommit": "97490b9c330215bb8602b1179042e3198d6b7981",
+      "applicationVersion": "90",
+      "state": "READY",
+      "readyAt": "2026-12-31T11:23:37.662Z",
+      "previewDeploymentId": "dpl_AcDFyk3eJkqMu1E9K69RWGNrfEAu",
+      "sourceFilesVerified": 67,
+      "deployedFilesVerified": 68,
+      "publicFilesVerified": [
+        "index.html",
+        "app.js",
+        "decree.js",
+        "decree.css",
+        "assets/decree-frame.png"
+      ],
+      "verification": "26 passing tests. Browser checked separate 109% / 0.2 degrees and 64% / 90 degrees on duplicate pages, drag, fit, reorder, switching templates and ZIP output. Unchanged outer frame pixels verified. Preview, production and public HTTP checks match.",
+      "backupDirectory": "release-backups/2026-12-31_14-27-39-383-pre-decree-angle-buttons",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 67
+    },
     {
       "deploymentId": "dpl_7fJKQPi9dRKKCdibd3UFUN5F3PeC",
       "immutableUrl": "https://29-10-2026temp-album-e5gxutie5-mash-s-projects2.vercel.app",
