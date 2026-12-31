@@ -141,6 +141,11 @@ const settings = {
 };
 
 const MODE_CONFIGS = {
+  decree: {
+    width: DecreeEditor.width, height: DecreeEditor.height, coverShade: 0, innerShade: 0,
+    label: 'مرسوم رئاسي', editorTitle: 'مرسوم رئاسي',
+    reference: DecreeEditor.framePath, defaults: { ...settings }
+  },
   tender: {
     width: 1920, height: 1080, coverShade: 0, innerShade: 0,
     label: 'مناقصة', editorTitle: 'قالب المناقصة',
@@ -233,6 +238,7 @@ const MODE_CONFIGS = {
 
 let currentMode = 'instagram';
 const modeStates = {
+  decree: { slides: [], selected: 0, coverId: null, shade: 0, settings: { ...MODE_CONFIGS.decree.defaults } },
   tender: { slides: [], selected: 0, coverId: null, shade: 0, settings: { ...MODE_CONFIGS.tender.defaults } },
   correspondence: { slides: [], selected: 0, coverId: null, shade: 0, settings: { ...MODE_CONFIGS.correspondence.defaults } },
   instagram: { slides: [], selected: 0, coverId: null, shade: MODE_CONFIGS.instagram.coverShade, blueShade: MODE_CONFIGS.instagram.coverBlueShade, settings: { ...MODE_CONFIGS.instagram.defaults } },
@@ -320,15 +326,72 @@ function loadImage(src) {
   });
 }
 
+const decree = { frame: null, loading: false, importing: false, filtered: true };
+let savingAlbum = false;
+
+async function loadDecreeFrame() {
+  if (decree.frame || decree.loading) return;
+  decree.loading = true;
+  $('decreeRetry').hidden = true;
+  try {
+    decree.frame = await loadImage(DecreeEditor.framePath);
+  } catch {
+    $('decreeRetry').hidden = false;
+    if (currentMode === 'decree') showToast('تعذّر تحميل إطار المرسوم. أعد المحاولة.');
+  } finally {
+    decree.loading = false;
+    if (currentMode === 'decree') { syncControls(); renderFilmstrip(); scheduleRender(); }
+  }
+}
+
+async function addDecreePages(files) {
+  if (decree.importing) return showToast('انتظر اكتمال إضافة الصفحات الحالية');
+  decree.importing = true;
+  syncControls();
+  const album = modeStates.decree.slides;
+  const added = [];
+  files.sort((a, b) => a.name.localeCompare(b.name, 'ar', { numeric: true }));
+  try {
+    for (const [index, file] of files.entries()) {
+      if (currentMode === 'decree') $('status').textContent = `جارٍ تجهيز الصفحة ${index + 1} من ${files.length}…`;
+      try {
+        const page = await DecreeEditor.read(file, loadImage);
+        added.push({ id: crypto.randomUUID?.() || `${Date.now()}-${index}`, name: file.name, page });
+      } catch {
+        showToast(`تعذّر فتح ${file.name}`);
+      }
+    }
+    if (added.length) {
+      modeStates.decree.selected = album.length;
+      if (currentMode === 'decree') selected = album.length;
+      album.push(...added);
+    }
+  } finally {
+    decree.importing = false;
+    if (currentMode === 'decree') {
+      syncControls(); renderFilmstrip(); scheduleRender();
+      $('status').textContent = `تمت إضافة ${added.length} من ${files.length} إلى المرسوم`;
+    }
+  }
+}
+
 async function addFiles(fileList) {
   const files = [...fileList].filter((file) => file.type.startsWith('image/'));
   if (!files.length) return showToast('اختر ملفات صور صالحة');
+  if (currentMode === 'decree') return addDecreePages(files);
+  const destination = currentMode;
   $('status').textContent = 'جارٍ تجهيز الصور…';
   const added = [];
   for (const file of files) {
     try {
       const url = URL.createObjectURL(file);
-      added.push(makeSlide(await loadImage(url), file.name));
+      const image = await loadImage(url);
+      if (destination !== currentMode) {
+        URL.revokeObjectURL(url);
+        added.forEach(item => URL.revokeObjectURL(item.image.src));
+        return showToast('توقّف استيراد الصور عند تغيير القالب');
+      }
+      added.push(makeSlide(image, file.name));
     } catch (_) {
       showToast(`تعذّر فتح ${file.name}`);
     }
@@ -1486,6 +1549,10 @@ function drawFlagsMode(target) {
 
 function renderTo(target, slide, previewMode = false) {
   target.clearRect(0, 0, WIDTH, HEIGHT);
+  if (currentMode === 'decree') {
+    DecreeEditor.draw(target, decree.frame, slide?.page, decree.filtered);
+    return;
+  }
   if (currentMode === 'tender') { TenderEditor.draw(target); return; }
   if (currentMode === 'correspondence') { CorrespondenceEditor.draw(target); return; }
   if (currentMode === 'flags') {
@@ -1587,6 +1654,7 @@ function syncReporterInputs(slide = current()) {
 function syncControls() {
   const slide = current();
   const hasSlide = Boolean(slide);
+  const decreeMode = currentMode === 'decree';
   const quoteMode = currentMode === 'quotes';
   const reporterMode = currentMode === 'reporter';
   const flagsMode = currentMode === 'flags';
@@ -1607,7 +1675,7 @@ function syncControls() {
     $('blueShade').value = currentModeBlueShade();
   }
   if (reporterMode) $('blueShade').value = slide?.blueShade ?? currentModeBlueShade();
-  if (slide) {
+  if (slide && !decreeMode) {
     $('zoom').min = '1';
     $('zoom').value = slide.zoom; $('panX').value = slide.panX;
     $('panY').value = slide.panY;
@@ -1616,8 +1684,9 @@ function syncControls() {
     $('contain').classList.toggle('active', slide.fit === 'contain');
   }
   const cover = isCover(slide);
-  $('imageControls').hidden = flagsMode || standaloneMode;
-  $('coverControls').hidden = standaloneMode || flagsMode || quoteMode || reporterMode || !cover;
+  $('imageControls').hidden = decreeMode || flagsMode || standaloneMode;
+  $('coverControls').hidden = decreeMode || standaloneMode || flagsMode || quoteMode || reporterMode || !cover;
+  $('decreeControls').hidden = !decreeMode;
   $('quoteControls').hidden = !quoteMode;
   $('reporterControls').hidden = !reporterMode;
   $('flagsControls').hidden = !flagsMode;
@@ -1634,14 +1703,37 @@ function syncControls() {
   $('blueShadeControl').hidden = quoteMode || flagsMode || currentMode === 'facebook' || (!reporterMode && !cover);
   $('shadeLabel').textContent = reporterMode ? 'قوة التعتيم الأسود' : currentMode === 'facebook' ? 'قوة التدرّج الجانبي للغلاف' : 'قوة التدرّج الرمادي لكل الصور';
   $('blueShadeLabel').textContent = reporterMode ? 'قوة التدرّج الأزرق' : 'قوة التدرّج الأزرق للغلاف';
-  $('innerInfo').hidden = standaloneMode || flagsMode || quoteMode || reporterMode || !hasSlide || cover;
+  $('innerInfo').hidden = decreeMode || standaloneMode || flagsMode || quoteMode || reporterMode || !hasSlide || cover;
   $('slideType').textContent = tenderMode ? 'مناقصة' : correspondenceMode ? 'مكالمة وبرقية' : flagsMode ? 'علمان' : !hasSlide ? 'لا توجد صورة' : quoteMode ? 'تصريح' : reporterMode ? 'مراسل' : cover ? 'الغلاف' : 'صورة داخلية';
-  $('setCover').hidden = flagsMode || quoteMode || reporterMode;
+  $('setCover').hidden = decreeMode || flagsMode || quoteMode || reporterMode;
   $('setCover').disabled = !hasSlide || cover;
   $('setCover').textContent = cover ? '★ صورة الغلاف' : '☆ تعيين كغلاف';
   $('counter').textContent = flagsMode ? 'قالب علمين' : hasSlide ? `الصورة ${selected + 1} من ${slides.length}` : '';
   $('count').textContent = slides.length;
-  $('exportAll').disabled = flagsMode || !slides.length;
+  $('exportAll').disabled = savingAlbum || flagsMode || !slides.length || (decreeMode && (!decree.frame || decree.importing));
+  const saveLabel = decreeMode ? '↓ حفظ كل الصفحات ZIP' : '↓ تنزيل الألبوم كاملاً';
+  $('exportAll').textContent = savingAlbum ? 'جارٍ تجهيز الملف…' : saveLabel;
+  $('exportAll').title = decreeMode ? 'تنزيل صفحات المرسوم مرقّمة في ملف ZIP' : 'تنزيل جميع صور الألبوم داخل ملف ZIP';
+  $('decreeSave').disabled = $('exportAll').disabled;
+  $('decreeSave').textContent = $('exportAll').textContent;
+  $('referenceButton').hidden = decreeMode;
+  $('addImages').textContent = decreeMode ? '＋ إضافة صفحات' : '＋ إضافة صور';
+  $('addImages').disabled = decreeMode && decree.importing;
+  $('deleteSlide').textContent = decreeMode ? 'حذف الصفحة' : 'حذف الصورة';
+  document.querySelector('.album-head h2').firstChild.nodeValue = decreeMode ? 'صفحات المرسوم ' : 'صور الألبوم ';
+  document.querySelector('.album-head p').textContent = decreeMode
+    ? 'اسحب الصفحات لترتيبها قبل الحفظ، أو نزّل كل صفحة على حدة.'
+    : 'اسحب الصور لترتيبها، ونزّل كل صورة من الزر الموجود أسفلها.';
+  if (decreeMode) {
+    $('decreeFilter').checked = decree.filtered;
+    $('decreeUpload').disabled = decree.importing;
+    $('decreePageName').textContent = slide?.name || '';
+    $('decreePageName').hidden = !slide;
+    $('slideType').textContent = slide ? `صفحة ${selected + 1}` : 'مرسوم';
+    $('counter').textContent = slide ? `الصفحة ${selected + 1} من ${slides.length}` : '';
+    $('exportOne').disabled = !slide || !decree.frame;
+    $('exportOne').textContent = '↓ حفظ الصفحة PNG';
+  }
   const englishTitle = isEnglishAlbumText();
   $('toggleTitleLanguage').disabled = !isAlbumMode() || !cover;
   $('titleKashidaHint').hidden = englishTitle;
@@ -1665,20 +1757,26 @@ function renderFilmstrip() {
     item.classList.toggle('facebook', currentMode === 'facebook');
     item.classList.toggle('quotes', currentMode === 'quotes');
     item.classList.toggle('reporter', currentMode === 'reporter');
+    item.classList.toggle('decree', currentMode === 'decree');
     item.innerHTML = `<canvas width="${Math.round(WIDTH * .2)}" height="${Math.round(HEIGHT * .2)}"></canvas><div class="caption"><span>${currentMode === 'quotes' ? `تصريح ${index + 1}` : currentMode === 'reporter' ? `خبر ${index + 1}` : slide.id === coverId ? '★ الغلاف' : `صورة ${index + 1}`}</span><span><button class="move-prev" title="نقل للخلف">→</button><button class="move-next" title="نقل للأمام">←</button></span></div><button class="download-slide" title="تنزيل هذه الصورة كملف PNG">↓ تنزيل PNG</button>`;
+    if (currentMode === 'decree') {
+      item.querySelector('.caption span').textContent = `صفحة ${index + 1}`;
+      item.querySelector('.download-slide').disabled = !decree.frame;
+      item.title = slide.name;
+    }
     item.addEventListener('click', (event) => {
       if (event.target.closest('button')) return;
       selected = index; syncControls(); renderFilmstrip(); scheduleRender();
     });
     item.querySelector('.move-prev').addEventListener('click', () => moveSlide(index, index - 1));
     item.querySelector('.move-next').addEventListener('click', () => moveSlide(index, index + 1));
-    item.querySelector('.download-slide').addEventListener('click', (event) => {
+    item.querySelector('.download-slide').addEventListener('click', async (event) => {
       event.stopPropagation();
       const button = event.currentTarget;
       button.disabled = true;
       button.textContent = 'جارٍ التنزيل…';
       try {
-        downloadCanvas(slide, index);
+        await downloadCanvas(slide, index);
         showToast(`تم تنزيل الصورة ${index + 1}`);
       } catch (error) {
         console.error(error);
@@ -1898,6 +1996,7 @@ function createExportCanvas(slide) {
 }
 
 function exportFileName(slide, index) {
+  if (currentMode === 'decree') return DecreeEditor.filename(index);
   if (currentMode === 'tender') return `sana-tender-${TenderEditor.state.side}.png`;
   if (currentMode === 'correspondence') return CorrespondenceEditor.filename();
   if (currentMode === 'flags') return `sana-two-flags-${flagState.background}.png`;
@@ -1912,7 +2011,12 @@ function canvasToBlob(exportCanvas) {
   }, 'image/png'));
 }
 
-function downloadCanvas(slide, index) {
+async function downloadCanvas(slide, index) {
+  if (currentMode === 'decree') {
+    const blob = await canvasToBlob(createExportCanvas(slide));
+    downloadBlob(blob, DecreeEditor.filename(index));
+    return;
+  }
   // Keep the download inside the original click event. Some hosted previews
   // require a live user gesture and reject a download after the asynchronous
   // canvas.toBlob() callback has run.
@@ -2017,16 +2121,26 @@ function makeZipHeaders(nameBytes, bytes, offset) {
 }
 
 async function downloadAlbumZip() {
+  const mode = currentMode;
+  const items = slides.slice();
+  const filtered = decree.filtered;
+  const names = items.map(exportFileName);
+  // Keep the chosen order and filter for the whole download even if the user
+  // selects another page or template while PNG encoding is in progress.
+  const output = mode === 'decree' ? document.createElement('canvas') : null;
+  if (output) { output.width = DecreeEditor.width; output.height = DecreeEditor.height; }
   const encoder = new TextEncoder();
   const localParts = [];
   const centralParts = [];
   let localSize = 0;
 
-  for (let index = 0; index < slides.length; index++) {
-    $('status').textContent = `جارٍ تجهيز الصورة ${index + 1} من ${slides.length}…`;
-    const blob = await canvasToBlob(createExportCanvas(slides[index]));
+  for (let index = 0; index < items.length; index++) {
+    if (mode === currentMode) $('status').textContent = `جارٍ تجهيز ${output ? 'الصفحة' : 'الصورة'} ${index + 1} من ${items.length}…`;
+    if (output) DecreeEditor.draw(output.getContext('2d'), decree.frame, items[index].page, filtered);
+    else if (currentMode !== mode) throw Error('تغيّر القالب أثناء التصدير');
+    const blob = await canvasToBlob(output || createExportCanvas(items[index]));
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    const nameBytes = encoder.encode(exportFileName(slides[index], index));
+    const nameBytes = encoder.encode(names[index]);
     const { local, central } = makeZipHeaders(nameBytes, bytes, localSize);
     localParts.push(local, bytes);
     centralParts.push(central);
@@ -2037,16 +2151,20 @@ async function downloadAlbumZip() {
   const end = new Uint8Array(22);
   const endView = new DataView(end.buffer);
   endView.setUint32(0, 0x06054b50, true);
-  endView.setUint16(8, slides.length, true);
-  endView.setUint16(10, slides.length, true);
+  endView.setUint16(8, items.length, true);
+  endView.setUint16(10, items.length, true);
   endView.setUint32(12, centralSize, true);
   endView.setUint32(16, localSize, true);
 
   const zip = new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
-  const url = URL.createObjectURL(zip);
+  downloadBlob(zip, `sana-${mode}-album.zip`);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `sana-${currentMode}-album.zip`;
+  anchor.download = filename;
   anchor.hidden = true;
   document.body.appendChild(anchor);
   anchor.click();
@@ -2128,6 +2246,8 @@ function switchMode(nextMode) {
   $('dropZone').classList.toggle('facebook', currentMode === 'facebook');
   $('dropZone').classList.toggle('quotes', currentMode === 'quotes');
   $('dropZone').classList.toggle('reporter', currentMode === 'reporter');
+  $('dropZone').classList.toggle('decree', currentMode === 'decree');
+  document.body.classList.toggle('decree-mode', currentMode === 'decree');
   $('dropZone').classList.toggle('flags', currentMode === 'flags');
   document.body.classList.toggle('flags-mode', currentMode === 'flags');
   document.body.classList.toggle('correspondence-mode', currentMode === 'correspondence');
@@ -2149,6 +2269,7 @@ function switchMode(nextMode) {
   if ($('modeFlags')) $('modeFlags').classList.toggle('active', currentMode === 'flags');
   $('modeCorrespondence').classList.toggle('active', currentMode === 'correspondence');
   $('modeTender').classList.toggle('active', currentMode === 'tender');
+  $('modeDecree').classList.toggle('active', currentMode === 'decree');
   document.title = `سانا | ${config.label}`;
   $('innerInfo').querySelector('.hint').textContent = currentMode === 'facebook'
     ? 'صورة كاملة مع شعار سانا والرابط والنقاط واسم الوكالة في مواضع قالب فيس.'
@@ -2160,6 +2281,7 @@ function switchMode(nextMode) {
   if (currentMode === 'flags') ensureDefaultFlags();
   if (currentMode === 'correspondence') CorrespondenceEditor.ensureLoaded();
   if (currentMode === 'tender') TenderEditor.ensureLoaded();
+  if (currentMode === 'decree') loadDecreeFrame();
   $('status').textContent = `جاهز — ${config.label} بمقاس ${outputWidth} × ${outputHeight}`;
   showToast(`تم فتح ${config.label}`);
 }
@@ -2227,6 +2349,14 @@ $('modeReporter').addEventListener('click', () => switchMode('reporter'));
 if ($('modeFlags')) $('modeFlags').addEventListener('click', () => switchMode('flags'));
 $('modeCorrespondence').addEventListener('click', () => switchMode('correspondence'));
 $('modeTender').addEventListener('click', () => switchMode('tender'));
+$('modeDecree').addEventListener('click', () => switchMode('decree'));
+$('decreeUpload').addEventListener('click', () => $('upload').click());
+$('decreeSave').addEventListener('click', () => $('exportAll').click());
+$('decreeRetry').addEventListener('click', loadDecreeFrame);
+$('decreeFilter').addEventListener('change', () => {
+  decree.filtered = $('decreeFilter').checked;
+  scheduleRender();
+});
 $('dropZone').addEventListener('click', () => {
   if (currentMode === 'flags' || currentMode === 'correspondence' || currentMode === 'tender') return;
   if (!slides.length) $('upload').click();
@@ -2472,14 +2602,17 @@ $('deleteSlide').addEventListener('click', () => {
     }
   }
   selected = Math.max(0, Math.min(selected, slides.length - 1));
-  syncControls(); renderFilmstrip(); scheduleRender(); showToast('تم حذف الصورة');
+  syncControls(); renderFilmstrip(); scheduleRender();
+  const deleted = currentMode === 'decree' ? 'تم حذف الصفحة' : 'تم حذف الصورة';
+  $('status').textContent = deleted;
+  showToast(deleted);
 });
-$('exportOne').addEventListener('click', () => {
+$('exportOne').addEventListener('click', async () => {
   if (currentMode === 'tender') { TenderEditor.download().catch(() => showToast('تعذّر تنزيل المناقصة')); return; }
   if (currentMode === 'correspondence') { CorrespondenceEditor.download().catch(() => showToast('تعذّر تنزيل الصورة')); return; }
   if (currentMode === 'flags') { downloadFlagsImage(); return; }
   try {
-    downloadCanvas(current(), selected);
+    await downloadCanvas(current(), selected);
     showToast('تم تصدير الصورة');
   } catch (error) {
     console.error(error);
@@ -2487,20 +2620,22 @@ $('exportOne').addEventListener('click', () => {
   }
 });
 $('exportAll').addEventListener('click', async () => {
-  const button = $('exportAll');
-  button.disabled = true;
-  button.textContent = 'جارٍ تجهيز الألبوم…';
+  if (savingAlbum || !slides.length) return;
+  const mode = currentMode, count = slides.length;
+  savingAlbum = true;
+  syncControls();
   try {
     await downloadAlbumZip();
-    $('status').textContent = `تم تنزيل الألبوم كاملاً — ${slides.length} ${slides.length === 1 ? 'صورة' : 'صور'}`;
-    showToast('تم تنزيل الألبوم كاملاً');
+    const message = mode === 'decree' ? `تم تجهيز ملف ZIP — عدد الصفحات ${count}` : `تم تنزيل الألبوم كاملاً — ${count} ${count === 1 ? 'صورة' : 'صور'}`;
+    if (mode === currentMode) $('status').textContent = message;
+    showToast(message);
   } catch (error) {
     console.error(error);
     $('status').textContent = `تعذّر تنزيل الألبوم: ${error?.message || 'خطأ غير معروف'}`;
     showToast('تعذّر تنزيل الألبوم');
   } finally {
-    button.disabled = !slides.length;
-    button.textContent = '↓ تنزيل الألبوم كاملاً';
+    savingAlbum = false;
+    syncControls();
   }
 });
 $('referenceButton').addEventListener('click', () => {

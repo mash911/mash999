@@ -1,0 +1,21 @@
+.album-mode { max-width: 1340px; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.album-mode button { padding-inline: 5px; gap: 6px; min-width: 0; }
+.album-mode button b { font-size: 15px; }
+.stage.decree { aspect-ratio: 3 / 4; max-width: 720px; margin-inline: auto; background: #204581; }
+.stage.decree canvas, .stage.decree img, .thumb.decree canvas { aspect-ratio: 3 / 4; }
+.decree-mode .album-head { flex-wrap: wrap; }
+.decree-mode #headerSize, .decree-mode #footerSize { unicode-bidi: isolate; direction: ltr; }
+.decree-mode .album-head .actions { flex-wrap: wrap; }
+#decreeControls .full { margin-top: 12px; }
+#decreeControls .hint { margin-bottom: 0; }
+#decreePageName { overflow-wrap: anywhere; font-size: 13px; margin: 12px 0 0; color: #295579; }
+.decree-filter { background: linear-gradient(140deg, #f8fcff, #eaf7fd); }
+.decree-filter label { font-weight: 600; cursor: pointer; }
+.decree-filter input { accent-color: #078fc5; }
+@media (max-width: 1190px) {
+  .album-mode { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 900px; }
+}
+@media (max-width: 620px) {
+  .album-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .decree-mode .actions { flex-wrap: wrap; }
+}

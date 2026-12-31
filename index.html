@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سانا | ألبوم إنستا</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d467e'/%3E%3Cpath d='M17 39h30M17 25h21' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='25' r='4' fill='%2318b9df'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="layout-fix.css?v=7"><link rel="stylesheet" href="quotes.css?v=4"><link rel="stylesheet" href="flags.css?v=3"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سانا | ألبوم إنستا</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d467e'/%3E%3Cpath d='M17 39h30M17 25h21' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='25' r='4' fill='%2318b9df'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="layout-fix.css?v=7"><link rel="stylesheet" href="quotes.css?v=4"><link rel="stylesheet" href="flags.css?v=3"><link rel="stylesheet" href="decree.css?v=1"></head>
 <body>
 <header><div class="brand"><img class="brand-logo" src="assets/sana-logo.png" alt="شعار سانا"><div><h1 id="editorTitle">الألبوم العرضي — إنستا</h1><p>استوديو الصور <span class="dot">•</span> <span id="headerSize">1920 × 1350</span></p></div></div><div class="actions"><button id="exportOne">↓ تصدير الصورة</button><button class="primary" id="exportAll" title="تنزيل جميع صور الألبوم داخل ملف ZIP">↓ تنزيل الألبوم كاملاً</button></div></header>
 <nav class="album-mode" aria-label="نوع الألبوم">
@@ -11,10 +11,29 @@
   <button id="modeFlags" type="button"><span class="mode-icon">⚑</span><span><b>إنشاء علمين</b><small>8192 × 5112</small></span></button>
   <button id="modeCorrespondence" type="button"><span class="mode-icon">☎</span><span><b>مكالمة وبرقية</b><small>1980 × 1110</small></span></button>
   <button id="modeTender" type="button"><span class="mode-icon">✉</span><span><b>مناقصة</b><small>1920 × 1080</small></span></button>
+  <button id="modeDecree" type="button"><span class="mode-icon" aria-hidden="true"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 1h10l4 4v15H3zM12 1v5h5M6 10h8M6 13h8M6 16h5"/></svg></span><span><b>مرسوم رئاسي</b><small>1080 × 1440</small></span></button>
 </nav>
 <main>
 <aside>
 <div class="panel-head"><h2>أدوات التحرير</h2><span id="slideType" class="tag">الغلاف</span></div>
+<div id="decreeControls" hidden>
+  <section>
+    <h3>صفحات المرسوم</h3>
+    <button id="decreeUpload" type="button" class="primary full">＋ اختيار صفحات المرسوم</button>
+    <p class="hint">اختر صورة أو أكثر، أو اسحبها إلى المعاينة. يمكنك أيضاً اللصق باستخدام <bdi>Ctrl+V</bdi>.</p>
+    <p id="decreePageName" dir="auto" hidden></p>
+  </section>
+  <section class="decree-filter">
+    <label class="choice"><input id="decreeFilter" type="checkbox" checked> إزالة اصفرار الورق</label>
+    <p class="hint">ينطبق على كل الصفحات مع الحفاظ على لون العقاب الذهبي والأختام الملوّنة.</p>
+  </section>
+  <section>
+    <h3>حفظ المرسوم</h3>
+    <p class="hint">رتّب الصفحات أسفل المعاينة ثم احفظها دفعة واحدة. ستحصل على صورة PNG مرقّمة لكل صفحة.</p>
+    <button id="decreeSave" type="button" class="full primary" disabled>↓ حفظ كل الصفحات ZIP</button>
+    <button id="decreeRetry" type="button" class="full" hidden>إعادة تحميل الإطار</button>
+  </section>
+</div>
 <section id="imageControls"><div class="section-title"><h3>الصورة</h3><button class="text-button" id="resetImage">إعادة ضبط</button></div><label class="upload">＋ اختيار صور أو لصقها بـ Ctrl+V<input id="upload" type="file" accept="image/*" multiple hidden></label><div class="two"><button id="fill" class="active">ملء المساحة</button><button id="contain">إظهار كاملة</button></div><label class="range-label">حجم الصورة <output id="zoomOut"></output></label><input id="zoom" type="range" min="1" max="3" step="0.01" value="1"><label class="range-label">تحريك أفقي <output id="panXOut"></output></label><input id="panX" type="range" min="-100" max="100" value="0"><label class="range-label">تحريك عمودي <output id="panYOut"></output></label><input id="panY" type="range" min="-100" max="100" value="0"><div id="shadeControl"><label class="range-label"><span id="shadeLabel">قوة التدرّج الرمادي لكل الصور</span> <output id="shadeOut"></output></label><input id="shade" type="range" min="0" max="100" value="70"></div><div id="blueShadeControl"><label class="range-label"><span id="blueShadeLabel">قوة التدرّج الأزرق للغلاف</span> <output id="blueShadeOut"></output></label><input id="blueShade" type="range" min="0" max="100" value="70"></div></section>
 <section id="brandContrastControl" hidden><label class="choice"><input id="brandContrast" type="checkbox"> تدرّج رمادي خفيف لإظهار الشعارات</label><p class="hint">لهذه الصورة فقط: يوضّح الشعار والموقع والنقاط واسم الوكالة فوق الصور الفاتحة.</p></section>
 <div id="coverControls">
@@ -70,5 +89,5 @@
 <div class="album-head"><div><h2>صور الألبوم <span id="count" class="tag">1</span></h2><p>اسحب الصور لترتيبها، ونزّل كل صورة من الزر الموجود أسفلها.</p></div><div class="actions"><button id="setCover">☆ تعيين كغلاف</button><button id="deleteSlide" class="danger">حذف الصورة</button><button id="addImages" class="primary">＋ إضافة صور</button></div></div>
 <div id="filmstrip" class="filmstrip"></div>
 <p class="privacy">الصور تُعالج داخل المتصفح. صدّر عملك قبل إغلاق الصفحة.</p>
-  </div></main><div id="toast" role="status"></div><script src="correspondence.js?v=1"></script><script src="tender.js?v=1"></script><script src="reporter-layout.js?v=3"></script><script src="app.js?v=88"></script>
+  </div></main><div id="toast" role="status"></div><script src="correspondence.js?v=1"></script><script src="tender.js?v=1"></script><script src="reporter-layout.js?v=3"></script><script src="decree.js?v=1"></script><script src="app.js?v=89"></script>
 </body></html>
