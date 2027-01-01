@@ -7,6 +7,16 @@ const DecreeEditor = (() => {
   const initialView = Object.freeze({ zoom: 100, rotation: 0, dx: 0, dy: 0 });
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+  function parseAngle(text) {
+    const value = text.trim().replace(/°$/, '').trim()
+      .replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) & 15))
+      .replace(/[٫،,]/g, '.').replace('−','-');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return null;
+    const angle = Number(value);
+    if (Math.abs(angle) > 180) return null;
+    return Math.sign(angle) * Math.round(Math.abs(angle)*10)/10 || 0;
+  }
+
   function adjust(page, changes) {
     const view = { ...initialView, ...page.view, ...changes };
     // Keep tenths integral through the wrap at ±180°.
@@ -33,18 +43,33 @@ const DecreeEditor = (() => {
     return canvas;
   };
 
-  function cleanPaper(data) {
+  const mutedGold = (r,g,b) => g >= 120 && g <= 206 && r-g >= 10 && g-b >= 12 && r-b >= 25;
+
+  function cleanPaper(data, contrast = 0, whiten = true, crest = null) {
+    // Darken neutral midtones without a binary threshold that would erase
+    // Arabic dots or turn a light paper texture into dark noise.
+    const power = 1 + clamp(contrast,0,100)*.052;
+    const curve = contrast ? Float32Array.from({length: 256}, (_,g) =>
+      232 * Math.pow(g/232, power)) : null;
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i], g = data[i + 1], b = data[i + 2];
-      // Only neutral or slightly warm paper. Leave gold, coloured stamps and dark ink alone.
       const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      if (mutedGold(r,g,b)) continue;
+      if (curve && g < 229 && chroma < 26) {
+        const weight = crest && crest(i/4) ? 0 : Math.min(1, (26-chroma)/10, (229-g)/18);
+        const shade = (g-curve[g])*weight;
+        data[i] = r-shade;
+        data[i+1] = g-shade;
+        data[i+2] = b-shade;
+      }
+      if (!whiten) continue;
+      // Use the original colour to keep stamps, signatures and gold intact.
       const limit = g >= 224 ? 48 : 34;
       if (chroma >= limit || g <= 76 || b > r + 8 || g > r + 8) continue;
       const paper = Math.min(1, (limit - chroma) / 9);
-      const gray = Math.min(255, g + 31 * Math.pow((g - 76) / 148, 4));
-      data[i] = r + (gray - r) * paper;
-      data[i + 1] = g + (gray - g) * paper;
-      data[i + 2] = b + (gray - b) * paper;
+      const level = data[i+1];
+      const gray = Math.min(255, level + 31 * Math.pow(Math.max(0,level - 76) / 148, 4));
+      for (let j=i; j<i+3; j++) data[j] += (gray-data[j])*paper;
     }
   }
 
@@ -69,6 +94,17 @@ const DecreeEditor = (() => {
         }
       }
     }
+    // Faded scans may have a beige crest. Apply the same shape checks to it
+    // only when there is no clear gold signal in the header.
+    if (gold < 20) {
+      cols.fill(0); rows.fill(0); gold = 0;
+      for (let y=0; y<h*.29; y++) for (let x=Math.ceil(w*.27); x<w*.73; x++) {
+        const i = (y*w+x)*4;
+        if (mutedGold(data[i],data[i+1],data[i+2])) {
+          cols[x]++; rows[y]++; gold++;
+        }
+      }
+    }
     const full = { left: 0, top: 0, right: w, bottom: h };
     const dense = n => n >= 3;
     const left = cols.findIndex(dense), right = cols.findLastIndex(dense) + 1;
@@ -80,7 +116,7 @@ const DecreeEditor = (() => {
         eh > h*.11 || ew/eh < 1 || ew/eh > 2 || density < .18 || density > .8) {
       return { full, bounds: full, eagle: null };
     }
-    const eagle = { x: (left+right)/2, y: (top+bottom)/2, width: ew };
+    const eagle = { x: (left+right)/2, y: (top+bottom)/2, width: ew, height: eh };
     const scannerEdge = topEdge.some(count => count > w*.1);
     let x0 = left, x1 = right, y0 = top;
     for (let y = 0; y < h; y++) {
@@ -198,6 +234,30 @@ const DecreeEditor = (() => {
     return { original, clean, x, y, dw, dh, scan, view: { ...initialView } };
   }
 
+  // Exclude the entire crest, including desaturated edges, from text gain.
+  // In the export window the scan can be both rotated and off-centre.
+  function crestMask(page, output = false) {
+    const eagle = page.scan?.eagle;
+    if (!eagle) return null;
+    const w = output ? 777 : page.original.width;
+    const v = page.view, a = page.alignment;
+    const angle = output ? v.rotation * Math.PI / 180 : 0;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const sx = output ? a?.scale ?? page.dw*v.zoom/(100*page.original.width) : 1;
+    const sy = output ? a?.scale ?? page.dh*v.zoom/(100*page.original.height) : 1;
+    let x = eagle.x, y = eagle.y;
+    if (output) {
+      const dx = (x-page.original.width/2)*sx, dy = (y-page.original.height/2)*sy;
+      x = (a?.x ?? (page.x+page.dw/2+v.dx+dx*c-dy*s)) - 143;
+      y = (a?.y ?? (page.y+page.dh/2+v.dy+dx*s+dy*c)) - 100;
+    }
+    const rx = (eagle.width/2+5)*sx, ry = (eagle.height/2+5)*sy;
+    return k => {
+      const dx = k%w+.5-x, dy = Math.floor(k/w)+.5-y;
+      return Math.abs(dx*c+dy*s) <= rx && Math.abs(dy*c-dx*s) <= ry;
+    };
+  }
+
   function paint(ctx, page, image) {
     const v = page.view || initialView;
     ctx.imageSmoothingEnabled = true;
@@ -219,7 +279,23 @@ const DecreeEditor = (() => {
     ctx.drawImage(image, -w / 2, -h / 2, w, h);
   }
 
-  function draw(ctx, frame, page, filtered, detail) {
+  // Reuse the processed preview canvas. Always start from the original pixels
+  // so switching off a boost or moving the slider never compounds its effect.
+  const previewSettings = new WeakMap();
+  function previewImage(page, filtered, contrast) {
+    if (!filtered && !contrast) return page.original;
+    const key = filtered ? contrast : -contrast;
+    if ((previewSettings.get(page.clean) ?? 0) !== key) {
+      const src = page.original;
+      const pixels = src.getContext('2d').getImageData(0,0,src.width,src.height);
+      cleanPaper(pixels.data,contrast,filtered,crestMask(page));
+      page.clean.getContext('2d').putImageData(pixels,0,0);
+      previewSettings.set(page.clean,key);
+    }
+    return page.clean;
+  }
+
+  function draw(ctx, frame, page, filtered, detail, contrast = 0) {
     if (!frame) return;
     ctx.drawImage(frame, 0, 0, width, height);
     if (!page) return;
@@ -228,7 +304,7 @@ const DecreeEditor = (() => {
     ctx.roundRect(143, 100, 777, 1133, [45, 0, 0, 45]);
     ctx.clip();
     if (detail) ctx.drawImage(detail, 143, 100);
-    else paint(ctx, page, filtered ? page.clean : page.original);
+    else paint(ctx, page, previewImage(page,filtered,contrast));
     ctx.restore();
   }
 
@@ -271,22 +347,22 @@ const DecreeEditor = (() => {
   // Sample the original scan directly into the visible window after zooming.
   // Only the active view is cached, regardless of the number of pages.
   let lastDetail;
-  async function detail(page, filtered, loadImage) {
-    if (!page.file || (!page.alignment && page.view.zoom <= 100)) return null;
-    if (lastDetail?.page === page && lastDetail.filtered === filtered) return lastDetail.canvas;
+  async function detail(page, filtered, loadImage, contrast = 0) {
+    if (!page.file || (!page.alignment && page.view.zoom <= 100 && !contrast)) return null;
+    if (lastDetail?.page === page && lastDetail.filtered === filtered && lastDetail.contrast === contrast) return lastDetail.canvas;
     const image = await decode(page.file, loadImage);
     const canvas = pageCanvas(777, 1133);
-    const ctx = canvas.getContext('2d', { willReadFrequently: filtered });
+    const ctx = canvas.getContext('2d', { willReadFrequently: filtered || contrast > 0 });
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.translate(-143, -100);
     paint(ctx, page, image);
-    if (filtered) {
+    if (filtered || contrast) {
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      cleanPaper(pixels.data);
+      cleanPaper(pixels.data,contrast,filtered,crestMask(page,true));
       ctx.putImageData(pixels, 0, 0);
     }
-    lastDetail = { page, filtered, canvas };
+    lastDetail = { page, filtered, contrast, canvas };
     return canvas;
   }
 
@@ -294,6 +370,6 @@ const DecreeEditor = (() => {
     return 'sana-decree-' + String(index + 1).padStart(3, '0') + '.png';
   }
 
-  return { width, height, framePath, initialView, adjust, fit, remember, cleanPaper, inspectScan, align, prepare, draw, read, detail, filename };
+  return { width, height, framePath, initialView, parseAngle, adjust, fit, remember, cleanPaper, inspectScan, align, prepare, draw, read, detail, filename };
 })();
 if (typeof module !== 'undefined') module.exports = DecreeEditor;

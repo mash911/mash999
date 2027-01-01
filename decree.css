@@ -12,6 +12,36 @@
 .decree-filter { background: linear-gradient(140deg, #f8fcff, #eaf7fd); }
 .decree-filter label { font-weight: 600; cursor: pointer; }
 .decree-filter input { accent-color: #078fc5; }
+.decree-filter .choice { border-top: 1px solid #d4e8f4; padding-top: 13px; margin-top: 12px; width: 100%; }
+#decreeContrastToggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; color: #155884; border-color: #b4ddee; font-weight: 600; }
+#decreeContrastState { display: inline-flex; gap: 7px; align-items: center; font-size: 12px; font-weight: 500; }
+#decreeContrastState::after { content: ""; width: 32px; height: 18px; border-radius: 20px; background: radial-gradient(circle at 9px 50%, white 6px, transparent 7px), #8ba3b6; }
+#decreeContrastToggle[aria-pressed=true] { color: #075378; background: #def5ff; border-color: #69bddb; }
+#decreeContrastToggle[aria-pressed=true] #decreeContrastState::after { background: radial-gradient(circle at 23px 50%, white 6px, transparent 7px), #008fc8; }
+.decree-filter .range-label { cursor: default; font-weight: 500; }
+#decreeControls input[type=range] {
+  --accent: #008fc8;
+  --track: linear-gradient(to right, var(--accent) var(--progress), #d2e4ef var(--progress));
+  -webkit-appearance: none; appearance: none; background: transparent; border: 0; padding: 0;
+  height: 28px; border-radius: 20px; display: block;
+}
+#decreeControls input[type=range]:disabled { --accent: #91acc2; opacity: 1; cursor: default; }
+#decreeControls input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 8px; background: var(--track); }
+#decreeControls input[type=range]::-moz-range-track { height: 6px; border-radius: 8px; background: var(--track); }
+#decreeControls input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; box-sizing: border-box; width: 19px; height: 19px; margin-top: -6.5px;
+  border-radius: 50%; background: var(--accent); border: 3px solid white; box-shadow: 0 1px 5px #123e6740, 0 0 0 1px #15588424;
+}
+#decreeControls input[type=range]::-moz-range-thumb {
+  box-sizing: border-box; width: 19px; height: 19px; border-radius: 50%; background: var(--accent);
+  border: 3px solid white; box-shadow: 0 1px 5px #123e6740, 0 0 0 1px #15588424;
+}
+#decreeControls input[type=range]:focus-visible { outline: 2px solid #008fc8; outline-offset: 2px; }
+#decreeAdjust .decree-rotation-row { align-items: center; gap: 8px; }
+#decreeZero { margin-inline-start: auto; padding: 4px 9px; color: #155884; font-size: 13px; }
+.decree-angle-value { display: inline-flex; align-items: center; background: white; border: 1px solid #bdd9e9; border-radius: 9px; padding: 0 8px; color: #0077ab; font: 600 15px/1 Arial,sans-serif; }
+.decree-angle-value:focus-within { border-color: #008fc8; box-shadow: 0 0 0 3px #008fc81a; }
+#decreeRotationOut { box-sizing: content-box; width: 5.3ch; text-align: center; color: inherit; background: transparent; border: none; padding: 7px 0; font: inherit; outline: none; }
 #decreeAdjust { padding-block: 16px; }
 .decree-link { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #155884; margin: 12px 0; cursor: pointer; }
 .decree-link input { accent-color: #078fc5; }
@@ -24,7 +54,7 @@
 #decreeAdjust input:disabled { cursor: default; }
 .decree-angle { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 10px; margin-top: 6px; }
 .decree-angle input[type=range] { margin: 0; min-width: 0; }
-.decree-angle button { height: 36px; padding: 0; font: 600 21px/1 Arial, sans-serif; color: #155884; touch-action: manipulation; }
+.decree-angle button { height: 36px; border-radius: 50%; padding: 0; font: 600 21px/1 Arial, sans-serif; color: #155884; touch-action: manipulation; }
 .decree-angle button:active:not(:disabled) { background: #d3effb; border-color: #078fc5; }
 .decree-turns { display: grid; direction: ltr; grid-template-columns: 1fr 1.55fr 1fr; gap: 6px; margin-top: 10px; }
 .decree-turns button { padding: 7px 3px; font-size: 13px; white-space: nowrap; }

@@ -109,6 +109,57 @@ test('fine rotation steps through zero in tenths, wraps cleanly and preserves th
   assert.deepEqual(page.view,{zoom:128,rotation:-179.9,dx:13,dy:-4});
 });
 
+test('direct entry accepts Arabic and Latin angles, with zero independent of pan and zoom', () => {
+  for (const [s,angle] of [['0',0],['٠',0],['۰',0],['−١٢٫٥°',-12.5],['-0,1',-.1],
+    ['+.5',.5],[' 15.56 ',15.6],['180',180],['-180',-180]]) {
+    assert.equal(editor.parseAngle(s),angle);
+  }
+  for (const bad of ['', ' ', '−', '١٨١', '-180.1','2.3.4','3e2','NaN']) assert.equal(editor.parseAngle(bad),null);
+  const page = editor.adjust({}, {zoom:126, dx:23, dy:-12, rotation:90});
+  assert.deepEqual(editor.adjust(page,{rotation:editor.parseAngle('٠')}).view,{zoom:126,dx:23,dy:-12,rotation:0});
+});
+
+test('contrast is continuous and optional with or without paper whitening', () => {
+  const base = [154,151,149,255, 250,242,227,255, 194,181,162,255, 224,167,73,255, 16,127,85,255, 33,75,145,255];
+  function run(amount,whiten) {
+    const data = Uint8ClampedArray.from(base);
+    editor.cleanPaper(data,amount,whiten);
+    return [...data];
+  }
+  assert.deepEqual(run(0,false),base);
+  for (const whiten of [true,false]) {
+    const samples = [0,25,50,75,100].map(a=>run(a,whiten));
+    for (let i=1; i<samples.length; i++) {
+      assert.ok(samples[i][1] < samples[i-1][1]);
+      assert.deepEqual(samples[i].slice(4),samples[0].slice(4));
+    }
+    assert.ok(samples[3][1]<65);
+    assert.deepEqual(samples[3].slice(8),base.slice(8));
+    assert.equal(samples[3][5],whiten ? 255 : 242);
+  }
+});
+
+test('switching contrast on and off uses the source and preserves the crest', () => {
+  const source = Uint8ClampedArray.from([153,153,153,255,153,153,153,255]);
+  let result;
+  const original = {width:2,height:1,getContext:()=>({getImageData:()=>({data:source.slice()})})};
+  const clean = {getContext:()=>({putImageData:pixels=>{result=[...pixels.data];}})};
+  const page = {original,clean,view:editor.initialView,scan:{eagle:{x:.5,y:.5,width:1,height:1}}};
+  const ctx = new Proxy({}, {get:()=>()=>{}});
+  editor.draw(ctx,{},page,true,null,90);
+  const unboosted = source.slice();
+  editor.cleanPaper(unboosted);
+  assert.deepEqual(result,[...unboosted]);
+  const other = {...page,scan:{eagle:null},clean:{...clean}};
+  editor.draw(ctx,{},other,true,null,80);
+  const first = result.slice();
+  editor.draw(ctx,{},other,true,null,0);
+  assert.ok(result[0]>first[0]);
+  editor.draw(ctx,{},other,true,null,80);
+  assert.deepEqual(result,first);
+  assert.equal(source[0],153);
+});
+
 test('rotated fit keeps all four corners inside the safe area', () => {
   const page = editor.prepare({width:3306,height:4676},raster);
   for (const rotation of [-180,-90,-38.5,-1,0,45,90,120,180]) {
@@ -171,6 +222,16 @@ test('common scale locks displaced gold crests and protects even an unmarked bot
   assert.ok(q.scan.bounds.left<=105 && q.scan.bounds.right>=706);
   safeCorners(p); safeCorners(q);
   assert.equal(editor.align([a,b],72).pages[1].alignment.zoom,72);
+});
+
+test('a faded beige crest still anchors scans with light grey text', () => {
+  const w=820,h=1158,data=new Uint8ClampedArray(w*h*4).fill(255);
+  for (let x=356; x<444; x++) for (let y=32; y<96; y++) {
+    if (Math.abs(x-400)<11 || Math.abs(y-64)<15) data.set([194,181,162],4*(y*w+x));
+  }
+  const scan=editor.inspectScan(data,w,h);
+  assert.deepEqual(scan.eagle,{x:400,y:64,width:88,height:64});
+  assert.equal(scan.bounds.bottom,h);
 });
 
 test('a mark above the eagle or a faint footer is part of the protected area', () => {

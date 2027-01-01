@@ -327,8 +327,43 @@ function loadImage(src) {
 }
 
 const decree = { frame: null, loading: false, importing: false, filtered: true, drag: null, detailTimer: 0,
+  contrastOn: false, contrast: 75, thumbsTimer: 0,
   linked: true, whole: false, requested: null, limit: 100, detected: 0, redrawAll: false };
 let savingAlbum = false;
+
+function decreeContrast() {
+  return decree.contrastOn ? decree.contrast : 0;
+}
+
+function updateDecreeTrack(input) {
+  const range = Number(input.max) - Number(input.min);
+  const fill = range ? (Number(input.value)-Number(input.min)) / range : 1;
+  input.style.setProperty('--progress', (100*fill) + '%');
+}
+
+function syncDecreeContrast() {
+  $('decreeContrastToggle').setAttribute('aria-pressed', String(decree.contrastOn));
+  $('decreeContrastState').textContent = decree.contrastOn ? 'مفعّل' : 'متوقف';
+  $('decreeContrast').disabled = !decree.contrastOn;
+  $('decreeContrast').value = decree.contrast;
+  $('decreeContrastOut').value = decree.contrast + '%';
+  updateDecreeTrack($('decreeContrast'));
+}
+
+function refreshDecreeFilters() {
+  syncDecreeContrast();
+  scheduleRender();
+  // Prioritise the active page while dragging, then refresh the other thumbnails.
+  clearTimeout(decree.thumbsTimer);
+  const queue = [...document.querySelectorAll('.thumb:not(.selected)')];
+  function next() {
+    if (currentMode !== 'decree') return;
+    const thumb = queue.shift();
+    if (thumb?.isConnected) renderThumb(thumb);
+    if (queue.length) decree.thumbsTimer = setTimeout(next, 0);
+  }
+  decree.thumbsTimer = setTimeout(next, 180);
+}
 
 function alignDecreeAlbum() {
   const album = modeStates.decree.slides;
@@ -376,14 +411,16 @@ function syncDecreeView() {
   info.textContent = !page ? 'تحدّد هوامش الصفحات حدّ التكبير المشترك عند إضافتها.'
     : match + (decree.whole ? ' تظهر حواف الورق كاملة.' : ' حدّ التكبير حسب المحتوى المرصود ' + decree.limit + '٪. راجع الهوامش قبل الحفظ.');
   $('decreeAdjustTitle').textContent = page ? `ضبط الصفحة ${selected + 1}` : 'ضبط الصفحة';
-  for (const id of ['decreeZoom','decreeRotation','decreeAngleMinus','decreeAnglePlus','decreeLeft','decreeRight','decreeFit','decreeReset','decreeMax']) {
+  for (const id of ['decreeZoom','decreeRotation','decreeRotationOut','decreeZero','decreeAngleMinus','decreeAnglePlus','decreeLeft','decreeRight','decreeFit','decreeReset','decreeMax']) {
     $(id).disabled = !page;
   }
   const zoom = page?.alignment?.zoom ?? v.zoom;
   $('decreeZoom').value = zoom;
   $('decreeZoomOut').value = `${zoom}%`;
   $('decreeRotation').value = v.rotation;
-  $('decreeRotationOut').value = `${v.rotation}°`;
+  if (document.activeElement !== $('decreeRotationOut')) $('decreeRotationOut').value = v.rotation;
+  updateDecreeTrack($('decreeRotation'));
+  updateDecreeTrack($('decreeZoom'));
 }
 
 function changeDecreeView(changes) {
@@ -410,11 +447,11 @@ function changeDecreeView(changes) {
 
 function sharpenDecreePreview() {
   clearTimeout(decree.detailTimer);
-  const page = current()?.page, filtered = decree.filtered;
-  if (!page || (!page.alignment && page.view.zoom <= 100)) return;
+  const page = current()?.page, filtered = decree.filtered, contrast = decreeContrast();
+  if (!page || (!page.alignment && page.view.zoom <= 100 && !contrast)) return;
   decree.detailTimer = setTimeout(async () => {
-    const detail = await DecreeEditor.detail(page, filtered, loadImage).catch(() => null);
-    if (detail && currentMode === 'decree' && current()?.page === page && decree.filtered === filtered) {
+    const detail = await DecreeEditor.detail(page, filtered, loadImage, contrast).catch(() => null);
+    if (detail && currentMode === 'decree' && current()?.page === page && decree.filtered === filtered && contrast === decreeContrast()) {
       DecreeEditor.draw(ctx, decree.frame, page, filtered, detail);
     }
   }, 140);
@@ -1643,7 +1680,7 @@ function drawFlagsMode(target) {
 function renderTo(target, slide, previewMode = false) {
   target.clearRect(0, 0, WIDTH, HEIGHT);
   if (currentMode === 'decree') {
-    DecreeEditor.draw(target, decree.frame, slide?.page, decree.filtered);
+    DecreeEditor.draw(target, decree.frame, slide?.page, decree.filtered, null, decreeContrast());
     return;
   }
   if (currentMode === 'tender') { TenderEditor.draw(target); return; }
@@ -1822,6 +1859,7 @@ function syncControls() {
   if (decreeMode) {
     syncDecreeView();
     $('decreeFilter').checked = decree.filtered;
+    syncDecreeContrast();
     $('decreeUpload').disabled = decree.importing;
     $('decreePageName').textContent = slide?.name || '';
     $('decreePageName').hidden = !slide;
@@ -1897,20 +1935,22 @@ function renderFilmstrip() {
 }
 
 function renderThumbCanvases(onlySelected = false) {
-  document.querySelectorAll(onlySelected ? '.thumb.selected' : '.thumb').forEach((item) => {
-    const slide = slides[Number(item.dataset.index)];
-    if (currentMode === 'decree') {
-      const { rotation } = slide.page.view;
-      const zoom = slide.page.alignment?.zoom ?? slide.page.view.zoom;
-      item.querySelector('.page-settings').textContent = `${zoom}%  ·  ${rotation}°`;
-    }
-    const thumbCanvas = item.querySelector('canvas');
-    const thumbCtx = thumbCanvas.getContext('2d');
-    thumbCtx.save();
-    thumbCtx.scale(.2, .2);
-    renderTo(thumbCtx, slide, false);
-    thumbCtx.restore();
-  });
+  document.querySelectorAll(onlySelected ? '.thumb.selected' : '.thumb').forEach(renderThumb);
+}
+
+function renderThumb(item) {
+  const slide = slides[Number(item.dataset.index)];
+  if (currentMode === 'decree') {
+    const { rotation } = slide.page.view;
+    const zoom = slide.page.alignment?.zoom ?? slide.page.view.zoom;
+    item.querySelector('.page-settings').textContent = `${zoom}%  ·  ${rotation}°`;
+  }
+  const thumbCanvas = item.querySelector('canvas');
+  const thumbCtx = thumbCanvas.getContext('2d');
+  thumbCtx.save();
+  thumbCtx.scale(.2, .2);
+  renderTo(thumbCtx, slide, false);
+  thumbCtx.restore();
 }
 
 function moveSlide(from, to) {
@@ -2116,9 +2156,9 @@ function canvasToBlob(exportCanvas) {
   }, 'image/png'));
 }
 
-async function drawDecreeExport(output, page, filtered) {
-  const detail = await DecreeEditor.detail(page, filtered, loadImage);
-  DecreeEditor.draw(output.getContext('2d'), decree.frame, page, filtered, detail);
+async function drawDecreeExport(output, page, filtered, contrast = decreeContrast()) {
+  const detail = await DecreeEditor.detail(page, filtered, loadImage, contrast);
+  DecreeEditor.draw(output.getContext('2d'), decree.frame, page, filtered, detail, contrast);
 }
 
 async function downloadCanvas(slide, index) {
@@ -2237,7 +2277,7 @@ function makeZipHeaders(nameBytes, bytes, offset) {
 async function downloadAlbumZip() {
   const mode = currentMode;
   const items = mode === 'decree' ? slides.map(slide => ({ ...slide })) : slides.slice();
-  const filtered = decree.filtered;
+  const filtered = decree.filtered, contrast = decreeContrast();
   const names = items.map(exportFileName);
   // Keep the chosen order and filter for the whole download even if the user
   // selects another page or template while PNG encoding is in progress.
@@ -2250,7 +2290,7 @@ async function downloadAlbumZip() {
 
   for (let index = 0; index < items.length; index++) {
     if (mode === currentMode) $('status').textContent = `جارٍ تجهيز ${output ? 'الصفحة' : 'الصورة'} ${index + 1} من ${items.length}…`;
-    if (output) await drawDecreeExport(output, items[index].page, filtered);
+    if (output) await drawDecreeExport(output, items[index].page, filtered, contrast);
     else if (currentMode !== mode) throw Error('تغيّر القالب أثناء التصدير');
     const blob = await canvasToBlob(output || createExportCanvas(items[index]));
     const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -2479,8 +2519,42 @@ $('decreeLink').addEventListener('change', event => {
 $('decreeMax').addEventListener('click', () => changeDecreeView('max'));
 $('decreeFilter').addEventListener('change', () => {
   decree.filtered = $('decreeFilter').checked;
-  renderThumbCanvases();
-  scheduleRender();
+  refreshDecreeFilters();
+});
+$('decreeContrastToggle').addEventListener('click', () => {
+  decree.contrastOn = !decree.contrastOn;
+  refreshDecreeFilters();
+});
+$('decreeContrast').addEventListener('input', event => {
+  decree.contrast = Number(event.target.value);
+  refreshDecreeFilters();
+});
+$('decreeZero').addEventListener('click', () => changeDecreeView({ rotation: 0 }));
+const decreeAngle = $('decreeRotationOut');
+let startAngle = 0;
+decreeAngle.addEventListener('focus', () => {
+  startAngle = current()?.page?.view.rotation ?? 0;
+  decreeAngle.select();
+});
+decreeAngle.addEventListener('click', () => decreeAngle.select());
+decreeAngle.addEventListener('input', () => {
+  const rotation = DecreeEditor.parseAngle(decreeAngle.value);
+  if (rotation !== null) changeDecreeView({ rotation });
+});
+decreeAngle.addEventListener('keydown', event => {
+  if (event.key === 'Escape') decreeAngle.value = startAngle;
+  if (event.key === 'Enter' || event.key === 'Escape') {
+    event.preventDefault();
+    decreeAngle.blur();
+  }
+});
+decreeAngle.addEventListener('blur', () => {
+  if (currentMode !== 'decree' || !current()?.page) return;
+  const angle = DecreeEditor.parseAngle(decreeAngle.value);
+  if (angle === null && decreeAngle.value.trim()) showToast('اكتب زاوية بين ‎−180 و180 درجة');
+  const rotation = angle ?? startAngle;
+  if (current().page.view.rotation !== rotation) changeDecreeView({ rotation });
+  decreeAngle.value = rotation;
 });
 $('decreeZoom').addEventListener('input', event => changeDecreeView({ zoom: Number(event.target.value) }));
 $('decreeRotation').addEventListener('input', event => changeDecreeView({ rotation: Number(event.target.value) }));
