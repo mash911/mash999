@@ -303,7 +303,11 @@ function currentQuoteDraft() {
   return state.quoteDraft;
 }
 
-function makeSlide(image, name) {
+function quoteFields(source) {
+  return Object.fromEntries(Object.keys(QUOTE_DEFAULTS).map(key => [key, source[key] ?? QUOTE_DEFAULTS[key]]));
+}
+
+function makeSlide(image, name, quoteSource) {
   const slide = {
     id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
     image, name, zoom: 1, panX: 0, panY: 0,
@@ -312,7 +316,7 @@ function makeSlide(image, name) {
     brandContrast: false,
     fit: 'cover'
   };
-  if (currentMode === 'quotes') Object.assign(slide, currentQuoteDraft());
+  if (quoteSource) Object.assign(slide, quoteFields(quoteSource));
   if (currentMode === 'reporter') Object.assign(slide, REPORTER_DEFAULTS);
   return slide;
 }
@@ -505,41 +509,71 @@ async function addDecreePages(files) {
   }
 }
 
-async function addFiles(fileList) {
+// A slow upload must not overwrite a more recent photo choice for the same quote.
+const pendingQuotePhotos = new WeakMap();
+
+async function addFiles(fileList, { append = false } = {}) {
   const files = [...fileList].filter((file) => file.type.startsWith('image/'));
   if (!files.length) return showToast('اختر ملفات صور صالحة');
   if (currentMode === 'decree') return addDecreePages(files);
   const destination = currentMode;
+  const quoteSource = destination === 'quotes' ? current() || currentQuoteDraft() : null;
+  const singlePhoto = quoteSource && !append && files.length === 1;
+  const replace = singlePhoto && current();
+  const request = singlePhoto && Symbol();
+  if (singlePhoto) pendingQuotePhotos.set(quoteSource, request);
   $('status').textContent = 'جارٍ تجهيز الصور…';
   const added = [];
   for (const file of files) {
+    let url;
     try {
-      const url = URL.createObjectURL(file);
+      url = URL.createObjectURL(file);
       const image = await loadImage(url);
+      if (singlePhoto && pendingQuotePhotos.get(quoteSource) !== request) {
+        URL.revokeObjectURL(url);
+        return;
+      }
       if (destination !== currentMode) {
         URL.revokeObjectURL(url);
         added.forEach(item => URL.revokeObjectURL(item.image.src));
         return showToast('توقّف استيراد الصور عند تغيير القالب');
       }
-      added.push(makeSlide(image, file.name));
+      if (replace) {
+        if (!slides.includes(replace)) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        const oldUrl = replace.image.src;
+        replace.image = image;
+        replace.name = file.name;
+        if (oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+      } else {
+        added.push({ image, name: file.name });
+      }
     } catch (_) {
-      showToast(`تعذّر فتح ${file.name}`);
+      if (url) URL.revokeObjectURL(url);
+      if (singlePhoto && pendingQuotePhotos.get(quoteSource) !== request) return;
+      $('status').textContent = `تعذّر فتح ${file.name}`;
+      showToast($('status').textContent);
+      if (replace) return;
     }
   }
-  if (!added.length) return;
-  const firstNewIndex = slides.length;
-  slides.push(...added);
-  if (!coverId) {
-    coverId = slides[0].id;
-    slides[0].shade = isAlbumMode() ? currentModeShade() : MODE_CONFIGS[currentMode].coverShade;
-    if (isAlbumMode()) slides[0].blueShade = currentModeBlueShade();
+  if (!replace) {
+    if (!added.length) return;
+    selected = slides.length;
+    // Read the live draft after decoding, including any edits made while loading.
+    slides.push(...added.map(({ image, name }) => makeSlide(image, name, quoteSource)));
+    if (!coverId) {
+      coverId = slides[0].id;
+      slides[0].shade = isAlbumMode() ? currentModeShade() : MODE_CONFIGS[currentMode].coverShade;
+      if (isAlbumMode()) slides[0].blueShade = currentModeBlueShade();
+    }
   }
-  selected = firstNewIndex;
   syncControls();
   renderFilmstrip();
   scheduleRender();
-  $('status').textContent = `تمت إضافة ${added.length} ${added.length === 1 ? 'صورة' : 'صور'}`;
-  showToast(`تمت إضافة ${added.length} ${added.length === 1 ? 'صورة' : 'صور'}`);
+  $('status').textContent = replace ? 'تم تبديل صورة التصريح' : `تمت إضافة ${added.length} ${added.length === 1 ? 'صورة' : 'صور'}`;
+  showToast($('status').textContent);
 }
 
 function current() { return slides[selected]; }
@@ -1817,6 +1851,10 @@ function syncControls() {
   }
   const cover = isCover(slide);
   $('imageControls').hidden = decreeMode || flagsMode || standaloneMode;
+  $('imageUploadLabel').hidden = quoteMode;
+  $('upload').multiple = !quoteMode;
+  $('quotePhotoTools').hidden = !quoteMode;
+  $('quoteChoosePhoto').textContent = hasSlide ? 'تبديل الصورة' : 'اختيار صورة التصريح';
   $('coverControls').hidden = decreeMode || standaloneMode || flagsMode || quoteMode || reporterMode || !cover;
   $('decreeControls').hidden = !decreeMode;
   $('quoteControls').hidden = !quoteMode;
@@ -1849,12 +1887,13 @@ function syncControls() {
   $('decreeSave').disabled = $('exportAll').disabled;
   $('decreeSave').textContent = $('exportAll').textContent;
   $('referenceButton').hidden = decreeMode;
-  $('addImages').textContent = decreeMode ? '＋ إضافة صفحات' : '＋ إضافة صور';
+  $('addImages').textContent = decreeMode ? '＋ إضافة صفحات' : quoteMode ? '＋ إضافة تصريح' : '＋ إضافة صور';
   $('addImages').disabled = decreeMode && decree.importing;
-  $('deleteSlide').textContent = decreeMode ? 'حذف الصفحة' : 'حذف الصورة';
-  document.querySelector('.album-head h2').firstChild.nodeValue = decreeMode ? 'صفحات المرسوم ' : 'صور الألبوم ';
+  $('deleteSlide').textContent = decreeMode ? 'حذف الصفحة' : quoteMode ? (slides.length > 1 ? 'حذف التصريح' : 'إزالة الصورة') : 'حذف الصورة';
+  document.querySelector('.album-head h2').firstChild.nodeValue = decreeMode ? 'صفحات المرسوم ' : quoteMode ? 'التصريحات ' : 'صور الألبوم ';
   document.querySelector('.album-head p').textContent = decreeMode
     ? 'اسحب الصفحات لترتيبها قبل الحفظ، أو نزّل كل صفحة على حدة.'
+    : quoteMode ? 'لإضافة تصريح مستقل بنفس النص والتنسيق، اختر صورة أو أكثر. لتغيير الصورة الحالية استخدم «تبديل الصورة».'
     : 'اسحب الصور لترتيبها، ونزّل كل صورة من الزر الموجود أسفلها.';
   if (decreeMode) {
     syncDecreeView();
@@ -2498,7 +2537,12 @@ function registerModelTools() {
 }
 
 $('upload').addEventListener('change', (event) => { addFiles(event.target.files); event.target.value = ''; });
-$('addImages').addEventListener('click', () => $('upload').click());
+$('quoteChoosePhoto').addEventListener('click', () => $('upload').click());
+$('quoteAddFiles').addEventListener('change', (event) => {
+  addFiles(event.target.files, { append: true });
+  event.target.value = '';
+});
+$('addImages').addEventListener('click', () => $(currentMode === 'quotes' ? 'quoteAddFiles' : 'upload').click());
 $('modeInstagram').addEventListener('click', () => switchMode('instagram'));
 $('modeFacebook').addEventListener('click', () => switchMode('facebook'));
 $('modeQuotes').addEventListener('click', () => switchMode('quotes'));
@@ -2825,6 +2869,7 @@ $('setCover').addEventListener('click', () => {
 $('deleteSlide').addEventListener('click', () => {
   if (!current()) return;
   const removed = slides.splice(selected, 1)[0];
+  if (currentMode === 'quotes' && !slides.length) modeStates.quotes.quoteDraft = quoteFields(removed);
   if (currentMode === 'decree') alignDecreeAlbum();
   if (removed.image?.src.startsWith('blob:')) URL.revokeObjectURL(removed.image.src);
   if (removed.id === coverId) {
@@ -2836,7 +2881,8 @@ $('deleteSlide').addEventListener('click', () => {
   }
   selected = Math.max(0, Math.min(selected, slides.length - 1));
   syncControls(); renderFilmstrip(); scheduleRender();
-  const deleted = currentMode === 'decree' ? 'تم حذف الصفحة' : 'تم حذف الصورة';
+  const deleted = currentMode === 'decree' ? 'تم حذف الصفحة' : currentMode === 'quotes'
+    ? (slides.length ? 'تم حذف التصريح' : 'تمت إزالة الصورة وبقي نص التصريح وتنسيقه') : 'تم حذف الصورة';
   $('status').textContent = deleted;
   showToast(deleted);
 });

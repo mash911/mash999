@@ -35,6 +35,8 @@
 #quoteControls .text-field { font-family: GhroobRegular, Tahoma, sans-serif; font-size:18px; }
 #quoteText { min-height:230px; line-height:1.65; }
 .quote-manual-kashida { margin-top:9px; background:#fff; }
+#quoteChoosePhoto { width:100%; }
+#quotePhotoTools .hint { margin:8px 0 12px; line-height:1.7; }
 
 @media(max-width:720px){
   .album-mode{overflow-x:auto;justify-content:flex-start}

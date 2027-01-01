@@ -5,6 +5,25 @@
   "productionUrl": "https://29-10-2026temp-album.vercel.app",
   "sourceDirectory": "dist",
   "current": {
+    "deploymentId": "dpl_6F5zsFjRFeD5ssroD2aZkZyf9mcw",
+    "immutableUrl": "https://29-10-2026temp-album-18jbx3heu-mash-s-projects2.vercel.app",
+    "sourceCommit": "ff94505c82b8469d119888c4d42d6daa307aa776",
+    "applicationVersion": "94",
+    "state": "READY",
+    "readyAt": "2027-01-01T07:46:47.033Z",
+    "previewDeploymentId": "dpl_5PwZfFuD6SVpdAyj6zncZqTxrPSU",
+    "sourceFilesVerified": 67,
+    "deployedFilesVerified": 68,
+    "publicFilesVerified": [
+      "index.html",
+      "app.js",
+      "quotes.css",
+      "style.css",
+      "layout-fix.css"
+    ],
+    "verification": "43 passing tests. Verified first quote photo after edits, photo replacement with zoom retained, image paste, removal and paste again, and template switching in the browser. Preview, production and public HTTP checks match."
+  },
+  "rollback": {
     "deploymentId": "dpl_BdhLNgq7wbDCBG3Nw5FE46zLWMdu",
     "immutableUrl": "https://29-10-2026temp-album-oxczybljp-mash-s-projects2.vercel.app",
     "sourceCommit": "1edded81821db31a7bf05d15f22e9f99827acc11",
@@ -21,32 +40,35 @@
       "decree.css",
       "assets/decree-frame.png"
     ],
-    "verification": "36 passing tests. Verified Arabic and Latin angle entry, independent zeroing, round sliders, contrast toggle and intensity changes and PNG export. Pixel checks for protected crests, dates and frame on sample pages. Preview, production and public HTTP checks match."
-  },
-  "rollback": {
-    "deploymentId": "dpl_5h8uycndNpj2P5ZYjnHNbkrBiNo2",
-    "immutableUrl": "https://29-10-2026temp-album-3vqa83am5-mash-s-projects2.vercel.app",
-    "sourceCommit": "8b7e9dce50212b9040ab5458dc27f5895e3d9f42",
-    "applicationVersion": "92",
-    "state": "READY",
-    "readyAt": "2026-12-31T17:15:06.819Z",
-    "previewDeploymentId": "dpl_89Y8fQ6DvghSLPqWN3PeJ7PXJsWp",
-    "sourceFilesVerified": 67,
-    "deployedFilesVerified": 68,
-    "publicFilesVerified": [
-      "index.html",
-      "app.js",
-      "decree.js",
-      "decree.css",
-      "assets/decree-frame.png"
-    ],
-    "verification": "32 passing tests. Verified shared zoom, individual rotation, full-paper mode, toggle and a 32-page ZIP from the browser. All pages had aligned crests, readable footers and the last signature retained. Preview, production and public HTTP checks match.",
-    "backupDirectory": "release-backups/2027-01-01_08-28-29-896-pre-decree-angle-input",
+    "verification": "36 passing tests. Verified Arabic and Latin angle entry, independent zeroing, round sliders, contrast toggle and intensity changes and PNG export. Pixel checks for protected crests, dates and frame on sample pages. Preview, production and public HTTP checks match.",
+    "backupDirectory": "release-backups/2027-01-01_10-36-35-647-pre-quote-photo",
     "archive": "previous-vercel-production-exact.zip",
     "filesVerified": 67
   },
   "policy": "Before every update, retain a dated local backup and the previous Vercel production deployment. Never delete old backups or deployments automatically.",
   "previousRollbacks": [
+    {
+      "deploymentId": "dpl_5h8uycndNpj2P5ZYjnHNbkrBiNo2",
+      "immutableUrl": "https://29-10-2026temp-album-3vqa83am5-mash-s-projects2.vercel.app",
+      "sourceCommit": "8b7e9dce50212b9040ab5458dc27f5895e3d9f42",
+      "applicationVersion": "92",
+      "state": "READY",
+      "readyAt": "2026-12-31T17:15:06.819Z",
+      "previewDeploymentId": "dpl_89Y8fQ6DvghSLPqWN3PeJ7PXJsWp",
+      "sourceFilesVerified": 67,
+      "deployedFilesVerified": 68,
+      "publicFilesVerified": [
+        "index.html",
+        "app.js",
+        "decree.js",
+        "decree.css",
+        "assets/decree-frame.png"
+      ],
+      "verification": "32 passing tests. Verified shared zoom, individual rotation, full-paper mode, toggle and a 32-page ZIP from the browser. All pages had aligned crests, readable footers and the last signature retained. Preview, production and public HTTP checks match.",
+      "backupDirectory": "release-backups/2027-01-01_08-28-29-896-pre-decree-angle-input",
+      "archive": "previous-vercel-production-exact.zip",
+      "filesVerified": 67
+    },
     {
       "deploymentId": "dpl_9r73ANrt4Dk1u3GF7X2CY4GduX6h",
       "immutableUrl": "https://29-10-2026temp-album-pjt0uudbn-mash-s-projects2.vercel.app",
